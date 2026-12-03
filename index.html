@@ -431,6 +431,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 @media (max-width: 800px) { .upload-file-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <style>
+.deck-box{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px;border:1px solid #555;border-radius:8px;margin-top:28px}.deck-box strong{color:var(--yellow)}.deck-box p{font-size:12px;line-height:1.7;margin:8px 0 0}.deck-box .btn{white-space:nowrap}
 .review-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .modal.email-dialog{width:min(1280px,100%);max-height:94vh;display:flex;flex-direction:column;background:#111;color:#fff;border-top:7px solid var(--yellow)}
 .email-dialog .modal-head{border-bottom:1px solid #2a2a2a}.email-dialog .modal-head h2{color:#fff}
@@ -463,7 +464,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       <button id="dashboardTab" role="tab" aria-selected="false" aria-controls="dashboardPanel" tabindex="-1">Dashboard</button>
       <button id="guideTab" role="tab" aria-selected="false" aria-controls="guidePanel" tabindex="-1">Guide · How to use</button>
     </nav>
-    <section id="homePanel" role="tabpanel" aria-labelledby="homeTab"><div class="market-chooser"><div id="marketPills" class="market-pills" role="group" aria-label="Choose a market and open data setup"></div></div></section>
+    <section id="homePanel" role="tabpanel" aria-labelledby="homeTab"><div class="market-chooser"><div id="marketPills" class="market-pills" role="group" aria-label="Choose a market and open data setup"></div></div><div class="deck-box"><div><strong>Weekly APAC deck</strong><p id="deckStatus"></p></div><button class="btn" id="buildDeckBtn" type="button" disabled>Build APAC deck (.pptx) ↗</button></div></section>
     <div id="dashboardPanel" role="tabpanel" aria-labelledby="dashboardTab" hidden>
     <div class="review-heading"><div><p class="eyebrow">PRODUCT CONVERSION REVIEW</p><h1 id="reviewMarket">Australia</h1><p id="reviewPeriod">Upload a market workbook to start your review.</p></div><div class="review-actions"><button class="btn secondary" id="emailWrapBtn" type="button" hidden>Email wrap ✉</button><button class="btn" id="changeDataBtn">Change market / data ↗</button></div></div>
     <div id="emptyReview" class="empty-review"><h2>Start with your market data</h2><p>Upload L7 and the four preceding weeks in Data setup. Your conversion priorities will appear here.</p><button class="btn secondary" id="startSetupBtn">Open data setup</button></div>
@@ -561,7 +562,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 
   <div class="modal-backdrop" id="emailModal" role="dialog" aria-modal="true" aria-labelledby="emailTitle">
     <div class="modal email-dialog">
-      <div class="modal-head"><div><h2 id="emailTitle">Email wrap</h2><p class="small-note">Build a market wrap with tables and charts. Copy it into Outlook, or download a draft.</p></div><button class="modal-close" id="emailClose" type="button" aria-label="Close email wrap">×</button></div>
+      <div class="modal-head"><div><h2 id="emailTitle">Email wrap</h2><p class="small-note">Build a market wrap with tables and charts. Save it as a PDF to attach, or copy it into Outlook.</p></div><button class="modal-close" id="emailClose" type="button" aria-label="Close email wrap">×</button></div>
       <div class="email-body">
         <div class="email-controls">
           <label for="emailSubject">Subject</label><input id="emailSubject" type="text">
@@ -570,9 +571,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
           <label for="emailRows">Products per category</label><select id="emailRows"><option>3</option><option selected>5</option><option>10</option></select>
           <fieldset class="email-sections"><legend>Include</legend><div id="emailSections"></div></fieldset>
         </div>
-        <div class="email-preview-wrap"><iframe id="emailPreview" title="Email preview" sandbox="allow-same-origin"></iframe></div>
+        <div class="email-preview-wrap"><iframe id="emailPreview" title="Email preview" sandbox="allow-same-origin allow-modals"></iframe></div>
       </div>
-      <div class="modal-actions email-actions"><span id="emailStatus" role="status" aria-live="polite"></span><button class="btn secondary" id="emailHtml" type="button">Download .html</button><button class="btn secondary" id="emailEml" type="button">Download .eml draft</button><button class="btn" id="emailCopy" type="button">Copy for Outlook</button><button class="btn secondary" id="emailDone" type="button">Close</button></div>
+      <div class="modal-actions email-actions"><span id="emailStatus" role="status" aria-live="polite"></span><button class="btn secondary" id="emailHtml" type="button">Download .html</button><button class="btn secondary" id="emailEml" type="button">Download .eml draft</button><button class="btn secondary" id="emailCopy" type="button">Copy for Outlook</button><button class="btn" id="emailPdf" type="button">Save as PDF</button><button class="btn secondary" id="emailDone" type="button">Close</button></div>
     </div>
   </div>
 
@@ -1172,7 +1173,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
     }
     $('changeDataBtn').onclick=()=>switchReportTab('setup',true);$('startSetupBtn').onclick=()=>switchReportTab('setup',true);$('setupBackBtn').onclick=()=>switchReportTab('dashboard',true);$('allProductsBtn').onclick=()=>showProducts('all');
 
-    function renderMarketPills(){
+    function renderMarketPills(){updateDeckBox();
       $('marketPills').innerHTML=MARKETS.map(([code,name])=>{const ready=!!uploads.get(code)?.result,selected=code===state.market;return `<button type="button" class="market-pill${selected?' selected':''}" data-market="${code}" aria-pressed="${selected}" title="${esc(name)} · ${ready?'Data loaded':'Upload data'} · open data setup"><span class="market-code-row"><span class="market-flag" aria-hidden="true">${MARKET_FLAGS[code]}</span><span class="market-code">${code}</span></span><span>${esc(name)}</span>${ready?'<span class="market-ready" aria-label="Data loaded"></span>':''}</button>`}).join('');
     }
     function selectMarketSetup(code){
@@ -1425,9 +1426,10 @@ function rankMarketProducts(current,priorPeriods){
     initUploads();
     installResults();
     /* ===== Email wrap (per market) ===== */
+    const E_LOGO='data:image/png;base64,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';
     const EMAIL_SECTIONS=[['headlines','Headlines'],['kpis','KPI tiles'],['trends','Weekly trend charts'],['funnel','Funnel chart'],['table','Period comparison table'],['gaps','Conversion gaps'],['zero','Views, no purchases'],['improving','Improving products'],['winners','Consistent performers'],['exposure','Exposure opportunities']];
     const EMAIL={rows:5,commentary:'',subject:'',to:'',on:Object.fromEntries(EMAIL_SECTIONS.map(([k])=>[k,true])),market:null};
-    const eF='font-family:Arial,Helvetica,sans-serif;',eBorder='#e3e3de',eYellow='#FFE600',eGreen='#0a8f4d',eRed='#d8222a';
+    const eFont="'Geist Mono',ui-monospace,Menlo,Consolas,'Courier New',monospace",eF=`font-family:${eFont};`,eBorder='#e3e3de',eYellow='#FFE600',eGreen='#0a8f4d',eRed='#d8222a';
     const eDmy=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(2,4)}`:'';
     const eDm=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?`${iso.slice(8,10)}/${iso.slice(5,7)}`:'';
     const eTrunc=(s,n)=>{s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s};
@@ -1483,7 +1485,7 @@ function rankMarketProducts(current,priorPeriods){
       const on=EMAIL.on,N=EMAIL.rows,out=[];
       const series=weeks.map(x=>totals(aggregate(x)));
       // Header
-      out.push(`<tr><td bgcolor="#111111" style="background-color:#111111;padding:20px 28px;border-bottom:5px solid ${eYellow}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle"><div style="${eF}font-size:11px;letter-spacing:.14em;color:${eYellow};font-weight:bold">APAC DIGITAL · JD SPORTS</div><div style="${eF}font-size:24px;font-weight:bold;color:#ffffff;padding-top:6px;line-height:1.2">${esc(name)} · Product conversion wrap</div><div style="${eF}font-size:12px;color:#cfcfcf;padding-top:6px;line-height:1.5">${esc(eDmy(per.start))} – ${esc(eDmy(per.end))} (L7) · compared with last week and the prior ${n||'—'}-week average</div></td><td align="right" valign="top" width="64"><div style="${eF}background-color:${eYellow};color:#111111;font-size:18px;font-weight:bold;padding:8px 10px;text-align:center">${esc(state.market)}</div></td></tr></table></td></tr>`);
+      out.push(`<tr><td bgcolor="#0f0f0f" style="background-color:#0f0f0f;padding:20px 28px;border-bottom:5px solid ${eYellow}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle"><div style="${eF}font-size:11px;letter-spacing:.14em;color:${eYellow};font-weight:bold">APAC DIGITAL · JD SPORTS</div><div style="${eF}font-size:24px;font-weight:bold;color:#ffffff;padding-top:6px;line-height:1.2">${esc(name)} · Product conversion wrap</div><div style="${eF}font-size:12px;color:#cfcfcf;padding-top:6px;line-height:1.5">${esc(eDmy(per.start))} – ${esc(eDmy(per.end))} (L7) · compared with last week and the prior ${n||'—'}-week average</div></td><td align="right" valign="middle" width="190"><img src="${E_LOGO}" width="180" alt="Forever Forward JD" style="display:block;width:180px;height:auto;border:0"></td></td></tr></table></td></tr>`);
       // Commentary
       const paras=EMAIL.commentary.trim().split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
       if(paras.length)out.push(`<tr><td style="padding:22px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fffbe0" style="background-color:#fffbe0;border:1px solid #efe27a"><tr><td style="padding:12px 14px"><div style="${eF}font-size:10px;letter-spacing:.1em;font-weight:bold;color:#7a6c00;padding-bottom:5px">TRADE COMMENTARY</div>${paras.map(p=>`<p style="${eF}font-size:13px;line-height:1.6;color:#111111;margin:0 0 8px">${esc(p).replace(/\n/g,'<br>')}</p>`).join('')}</td></tr></table></td></tr>`);
@@ -1530,7 +1532,8 @@ function rankMarketProducts(current,priorPeriods){
       const inner=`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f1ee" style="background-color:#f1f1ee"><tr><td align="center" style="padding:18px 8px"><table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:680px;max-width:100%;background-color:#ffffff">${out.join('')}</table></td></tr></table>`;
       return {inner,subject:`${name} · Product conversion wrap · w/e ${eDmy(per.end)}`,end:per.end};
     }
-    function emailDocument(inner,subject){return `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="X-UA-Compatible" content="IE=edge"><title>${esc(subject)}</title></head><body style="margin:0;padding:0;background-color:#f1f1ee">${inner}</body></html>`}
+    function eFontCss(){try{return [...document.styleSheets].flatMap(s=>[...s.cssRules]).filter(r=>r.type===5&&/Geist Mono/.test(r.style.getPropertyValue('font-family'))).map(r=>r.cssText).join('')}catch{return ''}}
+    function emailDocument(inner,title){return `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="X-UA-Compatible" content="IE=edge"><title>${esc(title)}</title><style>${eFontCss()}body,td,th,div,p,span,a{font-family:${eFont}}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid;page-break-inside:avoid}@page{size:A4;margin:8mm}@media print{body{background:#ffffff!important}}</style></head><body style="margin:0;padding:0;background-color:#f1f1ee">${inner}</body></html>`}
     function emailFile(name,type,content){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),0)}
     function b64Utf8(str){const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin)}
     function emailEml(html,subject,to){
@@ -1541,11 +1544,11 @@ function rankMarketProducts(current,priorPeriods){
     function renderEmailPreview(){
       const built=buildEmailWrap();if(!built)return;EMAIL.end=built.end;
       if(!EMAIL.subjectEdited)$('emailSubject').value=built.subject;
-      EMAIL.html=built.inner;EMAIL.doc=emailDocument(built.inner,$('emailSubject').value||built.subject);
+      EMAIL.html=built.inner;EMAIL.doc=emailDocument(built.inner,eFile('').slice(0,-1));
       $('emailPreview').srcdoc=EMAIL.doc;
     }
     async function copyEmail(){
-      const status=$('emailStatus'),html=emailDocument(EMAIL.html,$('emailSubject').value),text=new DOMParser().parseFromString(EMAIL.html,'text/html').body.textContent.replace(/\s+\n/g,'\n').replace(/[ \t]{2,}/g,' ').trim();
+      const status=$('emailStatus'),html=EMAIL.doc,text=new DOMParser().parseFromString(EMAIL.html,'text/html').body.textContent.replace(/\s+\n/g,'\n').replace(/[ \t]{2,}/g,' ').trim();
       try{
         await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
         status.textContent='Copied. Paste into a new Outlook email (Ctrl+V).';
@@ -1574,11 +1577,289 @@ function rankMarketProducts(current,priorPeriods){
       $('emailRows').onchange=e=>{EMAIL.rows=Number(e.target.value)||5;renderEmailPreview()};
       $('emailSections').onchange=e=>{const k=e.target.dataset.emailSection;if(k){EMAIL.on[k]=e.target.checked;renderEmailPreview()}};
       $('emailCopy').onclick=copyEmail;
+      $('emailPdf').onclick=()=>{const f=$('emailPreview');renderEmailPreview();$('emailStatus').textContent='In the print dialog, choose Save as PDF (destination), paper A4, margins Default.';setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch{$('emailStatus').textContent='Printing was blocked. Download .html, open it and use Print / Save as PDF.'}},500)};
       $('emailEml').onclick=()=>{emailFile(eFile('eml'),'message/rfc822',emailEml(EMAIL.doc,$('emailSubject').value,$('emailTo').value));$('emailStatus').textContent='Draft downloaded. Open the .eml file to edit and send it from Outlook.'};
       $('emailHtml').onclick=()=>{emailFile(eFile('html'),'text/html;charset=utf-8',EMAIL.doc);$('emailStatus').textContent='HTML file downloaded.'};
     }
+    /* ===== Weekly APAC deck (.pptx), built in the browser ===== */
+    const D={W:12192000,H:6858000,bg:'0F0F0F',yellow:'FAE31D',card:'1A1A1A',line:'2B2B2B',text:'F2F1EC',muted:'A3A29C',dim:'525150',up:'69FFB4',down:'FF7272',font:'Geist Mono'};
+    const DIN=914400,dEmu=v=>Math.round(v*DIN);
+    const dx=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+    const dTrunc=(s,n)=>{s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s};
+    const NS='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+    const GRP='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+    const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+    function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+    function zipStore(files){
+      const enc=new TextEncoder(),chunks=[],central=[];let off=0;
+      for(const f of files){
+        const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length,lh=new Uint8Array(30+nm.length),v=new DataView(lh.buffer);
+        v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint16(12,0x21,true);v.setUint32(14,crc,true);v.setUint32(18,sz,true);v.setUint32(22,sz,true);v.setUint16(26,nm.length,true);lh.set(nm,30);chunks.push(lh,f.data);
+        const ch=new Uint8Array(46+nm.length),c=new DataView(ch.buffer);
+        c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);ch.set(nm,46);central.push(ch);off+=lh.length+sz;
+      }
+      const cd=central.reduce((a,b)=>a+b.length,0),end=new Uint8Array(22),e=new DataView(end.buffer);
+      e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cd,true);e.setUint32(16,off,true);
+      return new Blob([...chunks,...central,end],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'});
+    }
+    class DSlide{
+      constructor(deck,bg){this.deck=deck;this.bg=bg||D.bg;this.items=[];this.n=1;this.imgs=[]}
+      nid(){return ++this.n}
+      rPr(o){return `<a:rPr lang="en-AU" sz="${Math.round((o.size||12)*100)}" b="${o.bold?1:0}" dirty="0"${o.spc?` spc="${o.spc}"`:''}><a:solidFill><a:srgbClr val="${o.color||D.text}"/></a:solidFill><a:latin typeface="${D.font}"/><a:ea typeface="${D.font}"/><a:cs typeface="${D.font}"/></a:rPr>`}
+      para(p,o){const runs=(Array.isArray(p)?p:[p]).map(r=>typeof r==='object'&&r?r:{t:r});return `<a:p><a:pPr algn="${o.align||'l'}">${o.lh?`<a:lnSpc><a:spcPct val="${o.lh*1000}"/></a:lnSpc>`:''}<a:buNone/></a:pPr>${runs.map(r=>`<a:r>${this.rPr({...o,...r})}<a:t>${dx(r.t)}</a:t></a:r>`).join('')}</a:p>`}
+      body(text,o){const arr=Array.isArray(text)?text:String(text??'').split('\n');return arr.map(p=>this.para(p,o)).join('')}
+      box(x,y,w,h,o={}){
+        const id=this.nid(),hasText=o.text!==undefined,geom=o.round?`<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${o.round}"/></a:avLst></a:prstGeom>`:'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
+        const fill=o.fill?`<a:solidFill><a:srgbClr val="${o.fill}"/></a:solidFill>`:'<a:noFill/>',ln=o.line?`<a:ln w="${o.lineW||6350}"><a:solidFill><a:srgbClr val="${o.line}"/></a:solidFill>${o.dash?'<a:prstDash val="dash"/>':''}</a:ln>`:'<a:ln><a:noFill/></a:ln>';
+        const px=emuPad(o.pad??0),py=emuPad(o.padY??o.pad??0);
+        const tx=`<p:txBody><a:bodyPr wrap="square" lIns="${px}" tIns="${py}" rIns="${px}" bIns="${py}" anchor="${o.anchor||'t'}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${hasText?this.body(o.text,o):'<a:p><a:endParaRPr lang="en-AU"/></a:p>'}</p:txBody>`;
+        this.items.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${dx(o.name||'Shape '+id)}"/><p:cNvSpPr${hasText&&!o.fill&&!o.line?' txBox="1"':''}/><p:nvPr>${o.title?'<p:ph type="title"/>':''}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="${dEmu(x)}" y="${dEmu(y)}"/><a:ext cx="${dEmu(w)}" cy="${dEmu(h)}"/></a:xfrm>${geom}${fill}${ln}</p:spPr>${tx}</p:sp>`);
+      }
+      text(x,y,w,h,text,o={}){this.box(x,y,w,h,{...o,text})}
+      img(key,x,y,w,h){
+        const id=this.nid();let rid=this.imgs.indexOf(key);if(rid<0){this.imgs.push(key);rid=this.imgs.length-1}
+        this.items.push(`<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Logo ${id}" descr="Forever Forward JD"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId${rid+2}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${dEmu(x)}" y="${dEmu(y)}"/><a:ext cx="${dEmu(w)}" cy="${dEmu(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`);
+      }
+      table(x,y,colW,rows,o={}){
+        const id=this.nid(),rowH=o.rowH||.3,W=colW.reduce((a,b)=>a+b,0),bd=(t,c)=>`<a:${t} w="9525"><a:solidFill><a:srgbClr val="${c}"/></a:solidFill></a:${t}>`;
+        const trs=rows.map((r,ri)=>`<a:tr h="${dEmu(rowH)}">${r.map(c=>{
+          c=c!==null&&typeof c==='object'&&!Array.isArray(c)?c:{t:c};const hdr=ri===0&&!o.noHeader,o2={size:o.size||10,color:hdr?D.yellow:D.text,bold:hdr,...c,align:c.align||'l'};
+          const paras=c.runs?this.para(c.runs,o2):String(c.t??'').split('\n').map(p=>this.para(p,o2)).join('');
+          return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${paras}</a:txBody><a:tcPr marL="${dEmu(.08)}" marR="${dEmu(.08)}" marT="${dEmu(.04)}" marB="${dEmu(.04)}" anchor="ctr">${bd('lnL',D.line)}${bd('lnR',D.line)}${bd('lnT',D.line)}${bd('lnB',D.line)}<a:solidFill><a:srgbClr val="${c.fill||(hdr?D.card:(ri%2?'141414':D.bg))}"/></a:solidFill></a:tcPr></a:tc>`}).join('')}</a:tr>`).join('');
+        this.items.push(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Table ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${dEmu(x)}" y="${dEmu(y)}"/><a:ext cx="${dEmu(W)}" cy="${dEmu(rowH*rows.length)}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${colW.map(w=>`<a:gridCol w="${dEmu(w)}"/>`).join('')}</a:tblGrid>${trs}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`);
+      }
+      xml(){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${this.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GRP}${this.items.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`}
+    }
+    function emuPad(v){return dEmu(v)}
+    class DDeck{
+      constructor(){this.slides=[];this.media=new Map()}
+      add(bg){const s=new DSlide(this,bg);this.slides.push(s);return s}
+      addMedia(key,bytes){this.media.set(key,bytes)}
+      blob(){
+        const enc=new TextEncoder(),f=[],add=(name,str)=>f.push({name,data:typeof str==='string'?enc.encode(str):str}),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+        const mediaKeys=[...this.media.keys()];
+        add('[Content_Types].xml',`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${this.slides.map((s,i)=>`<Override PartName="/ppt/slides/slide${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('')}</Types>`);
+        add('_rels/.rels',`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}/officeDocument" Target="ppt/presentation.xml"/></Relationships>`);
+        add('ppt/presentation.xml',`${H}<p:presentation ${NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${this.slides.map((s,i)=>`<p:sldId id="${256+i}" r:id="rId${i+3}"/>`).join('')}</p:sldIdLst><p:sldSz cx="${D.W}" cy="${D.H}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`);
+        add('ppt/_rels/presentation.xml.rels',`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}/slideMaster" Target="slideMasters/slideMaster1.xml"/><Relationship Id="rId2" Type="${RT}/theme" Target="theme/theme1.xml"/>${this.slides.map((s,i)=>`<Relationship Id="rId${i+3}" Type="${RT}/slide" Target="slides/slide${i+1}.xml"/>`).join('')}</Relationships>`);
+        const titleSp=(spPr)=>`<p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr>${spPr}<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-AU"/><a:t>Title</a:t></a:r></a:p></p:txBody></p:sp>`;
+        add('ppt/slideMasters/slideMaster1.xml',`${H}<p:sldMaster ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${D.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GRP}${titleSp(`<p:spPr><a:xfrm><a:off x="${dEmu(.9)}" y="${dEmu(1.2)}"/><a:ext cx="${dEmu(11.5)}" cy="${dEmu(.5)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>`)}</p:spTree></p:cSld><p:clrMap bg1="dk1" tx1="lt1" bg2="dk2" tx2="lt2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle><a:lvl1pPr algn="l"><a:defRPr sz="2200" b="1"><a:solidFill><a:srgbClr val="${D.text}"/></a:solidFill><a:latin typeface="${D.font}"/></a:defRPr></a:lvl1pPr></p:titleStyle><p:bodyStyle><a:lvl1pPr><a:defRPr sz="1200"><a:solidFill><a:srgbClr val="${D.text}"/></a:solidFill><a:latin typeface="${D.font}"/></a:defRPr></a:lvl1pPr></p:bodyStyle><p:otherStyle><a:lvl1pPr><a:defRPr sz="1200"><a:solidFill><a:srgbClr val="${D.text}"/></a:solidFill><a:latin typeface="${D.font}"/></a:defRPr></a:lvl1pPr></p:otherStyle></p:txStyles></p:sldMaster>`);
+        add('ppt/slideMasters/_rels/slideMaster1.xml.rels',`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="${RT}/theme" Target="../theme/theme1.xml"/></Relationships>`);
+        add('ppt/slideLayouts/slideLayout1.xml',`${H}<p:sldLayout ${NS} type="titleOnly" preserve="1"><p:cSld name="Title Only"><p:spTree>${GRP}${titleSp('<p:spPr/>')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`);
+        add('ppt/slideLayouts/_rels/slideLayout1.xml.rels',`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>`);
+        const fl=c=>`<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`,ph='<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>',lnS='<a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>',font=`<a:latin typeface="${D.font}"/><a:ea typeface=""/><a:cs typeface=""/>`;
+        add('ppt/theme/theme1.xml',`${H}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="JD Sports"><a:themeElements><a:clrScheme name="JD"><a:dk1>${fl(D.bg).replace('<a:solidFill>','').replace('</a:solidFill>','')}</a:dk1><a:lt1><a:srgbClr val="${D.text}"/></a:lt1><a:dk2><a:srgbClr val="${D.card}"/></a:dk2><a:lt2><a:srgbClr val="${D.muted}"/></a:lt2><a:accent1><a:srgbClr val="${D.yellow}"/></a:accent1><a:accent2><a:srgbClr val="${D.muted}"/></a:accent2><a:accent3><a:srgbClr val="${D.up}"/></a:accent3><a:accent4><a:srgbClr val="${D.down}"/></a:accent4><a:accent5><a:srgbClr val="${D.dim}"/></a:accent5><a:accent6><a:srgbClr val="${D.line}"/></a:accent6><a:hlink><a:srgbClr val="${D.yellow}"/></a:hlink><a:folHlink><a:srgbClr val="${D.muted}"/></a:folHlink></a:clrScheme><a:fontScheme name="JD"><a:majorFont>${font}</a:majorFont><a:minorFont>${font}</a:minorFont></a:fontScheme><a:fmtScheme name="JD"><a:fillStyleLst>${ph}${ph}${ph}</a:fillStyleLst><a:lnStyleLst>${lnS}${lnS}${lnS}</a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst>${ph}${ph}${ph}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`);
+        this.slides.forEach((s,i)=>{
+          add(`ppt/slides/slide${i+1}.xml`,s.xml());
+          add(`ppt/slides/_rels/slide${i+1}.xml.rels`,`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>${s.imgs.map((k,j)=>`<Relationship Id="rId${j+2}" Type="${RT}/image" Target="../media/${k}.png"/>`).join('')}</Relationships>`);
+        });
+        mediaKeys.forEach(k=>add(`ppt/media/${k}.png`,this.media.get(k)));
+        return zipStore(f);
+      }
+    }
+
+    /* ---- Data collection per market ---- */
+    function deckCollect(){
+      const w=state.week,idx=5-Number(w),per=periodDates(idx),weeks=state.weekList.filter(x=>x<=w).slice(-5),prior=priorWeeks(w,4),n=prior.length;
+      const cur=totals(aggregate(w)),prev=state.previousWeek===null?null:totals(aggregate(state.previousWeek)),base=n?totals(aggregateWeeks(prior)):null;
+      const series=weeks.map(x=>({week:x,label:'L'+(5-Number(x)+1)*7,end:periodDates(5-Number(x)).end,...totals(aggregate(x))}));
+      const groups={};
+      for(const key of Object.keys(HIGHLIGHT_GROUPS)){
+        const matches=groupProducts(key);
+        groups[key]={count:matches.length,rows:matches.slice(0,5).map(x=>({id:x.id,name:x.name||x.id,views:x.views,purchases:x.purchases,conv:x.conversion,base:x.baseConversion,delta:x.ownDelta,gap:x.ownGap,uplift:x.upliftItems,expected:x.expected,strong:x.levels[key]==='Stronger signal'}))};
+      }
+      return {start:per.start,end:per.end,n,cur,prev,base,series,groups};
+    }
+    function deckBuildData(){
+      const orig=state.market,out=[];
+      try{for(const [code,name] of MARKETS){if(!uploads.get(code)?.result)continue;state.market=code;restoreMarket();out.push({code,name,...deckCollect()})}}
+      finally{state.market=orig;restoreMarket()}
+      return out;
+    }
+
+    /* ---- Formatting helpers ---- */
+    const dRate=(a,b)=>b>0?a/b:0,dPc=n=>Number.isFinite(n)?(n*100).toFixed(2)+'%':'—',dPc1=n=>Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';
+    const dSign=(v,digits,unit)=>`${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(digits)}${unit}`;
+    function dPp(c,b){if(b===null||b===undefined||!Number.isFinite(b))return {t:'n/a',color:D.muted};const v=(c-b)*100,z=Math.abs(v)<.005;return {t:z?'0.00pp':dSign(v,2,'pp'),color:z?D.muted:v>0?D.up:D.down}}
+    function dPct(c,b){if(!b||!Number.isFinite(b))return {t:'n/a',color:D.muted};const v=(c/b-1)*100,z=Math.abs(v)<.05;return {t:z?'0.0%':dSign(v,1,'%'),color:z?D.muted:v>0?D.up:D.down}}
+    const dDmy=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(2,4)}`:'';
+    const dDm=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?`${iso.slice(8,10)}/${iso.slice(5,7)}`:'';
+    const dRun=c=>({t:c.t,color:c.color,bold:true});
+
+    /* ---- Slide furniture ---- */
+    function deckFooter(s,label,num,dark=true){
+      s.img('logo',.9,6.78,.85,.241);
+      s.text(1.9,6.8,9.6,.22,label,{size:8,color:D.muted,anchor:'ctr',spc:40});
+      s.text(11.9,6.8,.5,.22,String(num).padStart(2,'0'),{size:8,color:D.yellow,bold:true,align:'r',anchor:'ctr'});
+    }
+    function deckHead(s,kicker,title,sub){
+      s.text(.9,.78,11.5,.22,kicker,{size:9,color:D.yellow,bold:true,spc:120});
+      s.box(.9,1.08,11.5,.6,{title:true,name:'Title',text:title,size:22,bold:true,color:D.text,anchor:'t'});
+      if(sub)s.text(.9,1.62,11.5,.3,sub,{size:10,color:D.muted});
+    }
+    function deckCard(s,x,y,w,h,label,value,lines,o={}){
+      s.box(x,y,w,h,{round:9000,fill:o.fill??D.card,line:o.line??D.line});
+      s.text(x+.2,y+.16,w-.4,.22,label,{size:8,color:o.labelColor||D.muted});
+      s.text(x+.2,y+.42,w-.4,.6,value,{size:o.valueSize||26,bold:true,color:o.valueColor||D.yellow,anchor:'ctr'});
+      s.text(x+.2,y+1.05,w-.4,h-1.15,lines,{size:8.5,color:o.textColor||D.text,lh:115});
+    }
+    const dCardLines=(c,p,b,pp,n)=>[[{t:'WOW ',color:D.muted},dRun(pp?dPp(c,p):dPct(c,p))],[{t:`L${n||4}W `,color:D.muted},dRun(b===null?{t:'n/a',color:D.muted}:pp?dPp(c,b):dPct(c,b))]];
+    function deckColChart(s,x,y,w,h,title,sub,series,key,fmtFn){
+      s.box(x,y,w,h,{round:5000,fill:D.card,line:D.line});
+      s.text(x+.15,y+.14,w-.3,.22,title,{size:9,bold:true,color:D.text});
+      s.text(x+.15,y+.36,w-.3,.2,sub,{size:7.5,color:D.muted});
+      const vals=series.map(p=>key==='conv'?dRate(p.purchases,p.views):key==='atc'?dRate(p.atcs,p.views):key==='views'?p.views:p.purchases),max=Math.max(...vals,0)||1,top=y+.95,bottom=y+h-.55,ch=bottom-top,slot=(w-.3)/series.length,bw=Math.min(.42,slot*.55);
+      series.forEach((p,i)=>{const bh=Math.max(.02,vals[i]/max*ch),cx=x+.15+slot*i+slot/2,last=i===series.length-1;
+        s.box(cx-bw/2,bottom-bh,bw,bh,{fill:last?D.yellow:D.dim});
+        s.text(cx-slot/2,bottom-bh-.24,slot,.2,fmtFn(vals[i]),{size:7.5,bold:last,color:last?D.yellow:D.text,align:'ctr'});
+        s.text(cx-slot/2,bottom+.06,slot,.4,[`${p.label}`,dDm(p.end)],{size:7,color:last?D.text:D.muted,bold:last,align:'ctr'});
+      });
+      s.box(x+.15,bottom,w-.3,.01,{fill:D.muted});
+    }
+    function deckHBars(s,x,y,w,h,title,sub,markets,getCur,getBase){
+      s.box(x,y,w,h,{round:5000,fill:D.card,line:D.line});
+      s.text(x+.2,y+.16,w-.4,.22,title,{size:9,bold:true,color:D.text});
+      s.text(x+.2,y+.4,w-.4,.2,sub,{size:7.5,color:D.muted});
+      const vals=markets.flatMap(m=>[getCur(m),getBase(m)]).filter(Number.isFinite),max=Math.max(...vals,0)||1,top=y+.85,rh=(h-1.0)/markets.length,labW=.55,barW=w-.4-labW-.95;
+      markets.forEach((m,i)=>{const ry=top+rh*i,c=getCur(m),b=getBase(m);
+        s.text(x+.2,ry,labW,rh,m.code,{size:11,bold:true,color:D.text,anchor:'ctr'});
+        s.box(x+.2+labW,ry+rh*.18,Math.max(.02,c/max*barW),rh*.28,{fill:D.yellow});
+        s.text(x+.2+labW+c/max*barW+.06,ry+rh*.12,.9,rh*.4,dPc(c),{size:8,bold:true,color:D.yellow,anchor:'ctr'});
+        if(Number.isFinite(b)){s.box(x+.2+labW,ry+rh*.52,Math.max(.02,b/max*barW),rh*.22,{fill:D.dim});s.text(x+.2+labW+b/max*barW+.06,ry+rh*.46,.9,rh*.34,dPc(b),{size:7.5,color:D.muted,anchor:'ctr'})}
+      });
+    }
+    const dProd=(r)=>({runs:[...(r.strong?[{t:'● ',color:D.yellow}]:[]),{t:dTrunc(r.name,r.strong?26:28)}]});
+
+    /* ---- Deck assembly ---- */
+    async function deckLogoBytes(){const b64=E_LOGO.split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+    async function buildApacDeck(){
+      const mk=deckBuildData();if(!mk.length)return null;
+      const deck=new DDeck();deck.addMedia('logo',await deckLogoBytes());
+      const ends=mk.map(m=>m.end).sort(),endMax=ends[ends.length-1],when=dDmy(endMax),apacLabel=`JD APAC · PRODUCT CONVERSION · W/E ${when}`;let num=0;
+      const next=()=>++num;
+      const apac=(()=>{const sum=k=>mk.reduce((a,m)=>a+(m[k]?m[k].views:0),0);const t=(sel)=>mk.reduce((a,m)=>{const x=m[sel];return x?{views:a.views+x.views,atcs:a.atcs+x.atcs,purchases:a.purchases+x.purchases}:a},{views:0,atcs:0,purchases:0});const hasPrev=mk.every(m=>m.prev),hasBase=mk.every(m=>m.base);return {cur:t('cur'),prev:hasPrev?t('prev'):null,base:hasBase?t('base'):null}})();
+      const conv=t=>t?dRate(t.purchases,t.views):null,atc=t=>t?dRate(t.atcs,t.views):null;
+      // 1 Title
+      let s=deck.add();next();
+      s.img('logo',.9,.7,1.4,.397);
+      s.text(.9,1.5,11.5,.22,`APAC DIGITAL · PRODUCT CONVERSION · WEEK ENDING ${when}`,{size:9,color:D.yellow,bold:true,spc:120});
+      s.box(.9,1.85,11.5,1.0,{title:true,name:'Title',text:'PRODUCT CONVERSION · APAC',size:44,bold:true,color:D.text,spc:-100});
+      s.text(.9,3.0,11.0,.7,`Weekly product funnel performance for ${mk.map(m=>m.name).join(', ')}. The latest seven days against last week and the prior four-week average.`,{size:11,color:D.muted,lh:130});
+      s.text(.9,3.9,11.5,.22,'WHAT’S IN THIS DECK',{size:9,color:D.yellow,bold:true,spc:100});
+      const rows=[['Slides','Section','For'],['02–06','APAC summary: headline, market comparison, charts, product gaps','ALL']];let at=7;
+      for(const m of mk){rows.push([`${String(at).padStart(2,'0')}–${String(at+3).padStart(2,'0')}`,`${m.name}: overview, weekly trend, needs attention, opportunities`,m.code]);at+=4}
+      rows.push([String(at).padStart(2,'0'),'Method and notes','ALL']);
+      s.table(.9,4.2,[1.4,8.6,1.5],rows.map((r,i)=>i?[{t:r[0],color:D.yellow},r[1],r[2]]:r),{rowH:.3,size:9});
+      // 2 Headline (yellow)
+      s=deck.add(D.yellow);next();
+      const dir=mk.map(m=>m.prev?(conv(m.cur)-conv(m.prev))*100:0),up=dir.filter(v=>v>.005).length,down=dir.filter(v=>v<-.005).length,N=mk.length,cc=conv(apac.cur),pc0=conv(apac.prev);
+      const headline=!apac.prev?`APAC CONVERSION IS ${dPc(cc)} THIS WEEK.`:up===N?`CONVERSION IS UP IN ALL ${N} MARKETS.`:down===N?`CONVERSION IS DOWN IN ALL ${N} MARKETS.`:`CONVERSION UP IN ${up} OF ${N} MARKETS, DOWN IN ${down}.`;
+      s.text(.9,1.0,11.5,.22,`THE BIG PICTURE · APAC · W/E ${when}`,{size:9,color:D.bg,bold:true,spc:120});
+      s.box(.9,1.4,10.7,1.3,{title:true,name:'Title',text:headline,size:28,bold:true,color:D.bg});
+      const mover=mk.filter(m=>m.prev).map(m=>({m,v:(conv(m.cur)-conv(m.prev))*100})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))[0];
+      const yc=(x,label,val,desc)=>{s.box(x,3.3,3.7,2.6,{round:7000,line:D.bg,lineW:19050});s.text(x+.3,3.5,3.2,.3,label,{size:9,bold:true,color:D.bg,spc:60});s.text(x+.3,3.85,3.2,.9,val,{size:36,bold:true,color:D.bg,anchor:'ctr'});s.text(x+.3,4.85,3.2,.95,desc,{size:9.5,color:D.bg,lh:125})};
+      yc(.9,'APAC CONVERSION',dPc(cc),apac.prev?`${dSign((cc-pc0)*100,2,'pp')} on last week · items purchased ÷ items viewed across ${N} market${N===1?'':'s'}`:`items purchased ÷ items viewed across ${N} market${N===1?'':'s'}`);
+      yc(4.8,'ITEM VIEWS',fmt(apac.cur.views),apac.prev?`${dSign((apac.cur.views/apac.prev.views-1)*100,1,'%')} on last week · ${fmt(apac.cur.purchases)} items purchased`:`${fmt(apac.cur.purchases)} items purchased`);
+      yc(8.7,'BIGGEST MOVER',mover?`${mover.m.code} ${dSign(mover.v,2,'pp')}`:'—',mover?`${mover.m.name} had the largest week-on-week conversion change`:'No prior-week comparison available');
+      // 3 Market comparison table
+      s=deck.add();deckHead(s,'APAC · MARKET COMPARISON','HOW EACH MARKET PERFORMED',`Week ending ${when}. WOW is against the previous seven days; L4W is the prior four-week average.`);
+      const hdr=['Market','Views','WOW','Conversion','WOW','vs L4W','ATC rate','WOW','Purchased','WOW'],al=['left','right','right','right','right','right','right','right','right','right'];
+      const mrow=(label,cur,prev,base,bold)=>{const cell=(t,a,extra={})=>({t,align:a,bold,...extra}),run=(c,a)=>({runs:[dRun(c)],align:a});return [cell(label,'left',{color:bold?D.yellow:D.text}),cell(fmt(cur.views),'right'),run(prev?dPct(cur.views,prev.views):{t:'n/a',color:D.muted},'right'),cell(dPc(conv(cur)),'right'),run(prev?dPp(conv(cur),conv(prev)):{t:'n/a',color:D.muted},'right'),run(base?dPp(conv(cur),conv(base)):{t:'n/a',color:D.muted},'right'),cell(dPc1(atc(cur)),'right'),run(prev?dPp(atc(cur),atc(prev)):{t:'n/a',color:D.muted},'right'),cell(fmt(cur.purchases),'right'),run(prev?dPct(cur.purchases,prev.purchases):{t:'n/a',color:D.muted},'right')]};
+      const trows=[hdr.map((h,i)=>({t:h,align:al[i]})),...mk.map(m=>mrow(`${m.code} · ${m.name}`,m.cur,m.prev,m.base,false)),mrow('APAC total',apac.cur,apac.prev,apac.base,true)];
+      s.table(.9,2.1,[2.3,1.1,.95,1.2,.95,.95,1.1,.95,1.1,.9],trows,{rowH:.42,size:9.5});
+      s.text(.9,2.1+.42*trows.length+.2,11.5,.5,'Conversion = items purchased ÷ items viewed. pp = percentage points. APAC total sums item counts across the loaded markets and recalculates the rates.',{size:8.5,color:D.muted,lh:125});
+      deckFooter(s,apacLabel,next());
+      // 4 Charts by market
+      s=deck.add();deckHead(s,'APAC · MARKET CHARTS','CONVERSION AND ADD-TO-CART BY MARKET','Yellow is the current week, grey is the prior four-week average.');
+      deckHBars(s,.9,2.1,5.6,4.3,'Product conversion','Items purchased ÷ items viewed',mk,m=>conv(m.cur),m=>m.base?conv(m.base):NaN);
+      deckHBars(s,6.8,2.1,5.6,4.3,'Add-to-cart rate','Items added to cart ÷ items viewed',mk,m=>atc(m.cur),m=>m.base?atc(m.base):NaN);
+      deckFooter(s,apacLabel,next());
+      // 5 Trend small multiples
+      s=deck.add();deckHead(s,'APAC · FIVE-WEEK TREND','PRODUCT CONVERSION BY MARKET','Last five seven-day periods, current week highlighted.');
+      const cw=(11.5-.2*(mk.length-1))/mk.length;mk.forEach((m,i)=>deckColChart(s,.9+i*(cw+.2),2.1,cw,3.9,`${m.code} · ${m.name}`,'Product conversion',m.series,'conv',dPc));
+      deckFooter(s,apacLabel,next());
+      // 6 Biggest gaps
+      s=deck.add();deckHead(s,'APAC · CONVERSION GAPS','BIGGEST PRODUCT GAPS BY MARKET','Top two products per market converting below their own prior four-week rate.');
+      const grows=[['Market','Product','Views','Conv.','L4W conv.','Est. item gap']];
+      for(const m of mk)for(const r of m.groups.gaps.rows.slice(0,2))grows.push([{t:m.code,color:D.yellow,bold:true},dTrunc(r.name,46),{t:fmt(r.views),align:'right'},{t:dPc(r.conv),align:'right'},{t:dPc(r.base),align:'right'},{runs:[{t:`−${(r.gap||0).toFixed(1)} items`,color:D.down,bold:true}],align:'right'}]);
+      if(grows.length===1)grows.push([{t:'No products met the conversion-gap criteria this week.'},'','','','','']);
+      grows[0]=grows[0].map((h,i)=>({t:h,align:i>=2?'right':'left'}));
+      s.table(.9,2.1,[.9,5.4,1.2,1.2,1.4,1.4],grows,{rowH:.34,size:9});
+      s.text(.9,2.1+.34*grows.length+.2,11.5,.6,'Estimated item gap = items expected at the product’s own L4W conversion given current views, minus items purchased. Use it to prioritise review; check stock, sizes, price, offers and tracking separately.',{size:8.5,color:D.muted,lh:125});
+      deckFooter(s,apacLabel,next());
+      // Per market
+      for(const m of mk){
+        const up=m.name.toUpperCase(),lab=`JD ${up} · PRODUCT CONVERSION · W/E ${dDmy(m.end)}`,n=m.n,C=conv(m.cur),P=conv(m.prev),B=conv(m.base);
+        // a Overview
+        s=deck.add();
+        s.box(.9,1.7,1.6,1.2,{round:9000,fill:D.yellow,text:m.code,size:40,bold:true,color:D.bg,align:'ctr',anchor:'ctr'});
+        s.box(2.8,1.85,8.5,.9,{title:true,name:'Title',text:m.name,size:40,bold:true,color:D.text,anchor:'ctr'});
+        s.text(.9,3.3,10.7,.6,`Product conversion, ${dDmy(m.start)} – ${dDmy(m.end)}. Compared with last week and the prior ${n||'—'}-week average.`,{size:11,color:D.muted,lh:130});
+        const cx=[.9,3.8,6.8,9.7],cwid=2.7,ch=1.75;
+        deckCard(s,cx[0],4.2,cwid,ch,'Product conversion',dPc(C),dCardLines(C,m.prev?P:null,m.base?B:null,true,n));
+        deckCard(s,cx[1],4.2,cwid,ch,'Item views',fmt(m.cur.views),dCardLines(m.cur.views,m.prev?m.prev.views:null,m.base?m.base.views:null,false,n));
+        deckCard(s,cx[2],4.2,cwid,ch,'Add-to-cart rate',dPc1(atc(m.cur)),dCardLines(atc(m.cur),m.prev?atc(m.prev):null,m.base?atc(m.base):null,true,n));
+        deckCard(s,cx[3],4.2,cwid,ch,'Items purchased',fmt(m.cur.purchases),dCardLines(m.cur.purchases,m.prev?m.prev.purchases:null,m.base?m.base.purchases:null,false,n));
+        deckFooter(s,lab,next());
+        // b Trend
+        s=deck.add();
+        const th=!m.prev?`CONVERSION IS ${dPc(C)}.`:`CONVERSION ${(C-P)*100>.005?'ROSE':(C-P)*100<-.005?'FELL':'HELD'} TO ${dPc(C)}${Math.abs((C-P)*100)>.005?` (${dSign((C-P)*100,2,'pp')} WOW)`:''}.`;
+        deckHead(s,`${up} · WEEKLY TREND`,th,'Last five seven-day periods, current week highlighted.');
+        const cw4=(11.5-.3*3)/4,ct=[['Product conversion','conv',dPc],['Add-to-cart rate','atc',dPc1],['Item views','views',fmt],['Items purchased','purch',fmt]];
+        ct.forEach(([t,k,f],i)=>deckColChart(s,.9+i*(cw4+.3),2.1,cw4,4.1,t,'Seven-day periods, week ending',m.series,k,f));
+        deckFooter(s,lab,next());
+        // c Needs attention
+        const tbl=(x,label,rowsIn,cols,rowFn,count)=>{s.text(x,2.0,5.6,.26,[[{t:label.toUpperCase(),color:D.yellow,bold:true},{t:`   ${fmt(count)} ranked`,color:D.muted}]],{size:9});const body=rowsIn.length?rowsIn.map(rowFn):[[{t:'No products met this category’s criteria.'},...cols.slice(1).map(()=> '')]];s.table(x,2.32,cols.map(c=>c[1]),[cols.map(c=>({t:c[0],align:c[2]||'left'})),...body],{rowH:.46,size:9})};
+        s=deck.add();
+        const g=m.groups,top=g.gaps.rows[0];
+        deckHead(s,`${up} · NEEDS ATTENTION`,top?`BIGGEST GAP: ${dTrunc(top.name,40).toUpperCase()}`:'NO CONVERSION GAPS THIS WEEK',top?`About ${(top.gap||0).toFixed(1)} fewer items than at its own L${n||4}W conversion, at current views.`:'No products converted below their own history by enough to rank.');
+        tbl(.9,'Conversion gaps',g.gaps.rows,[['Product',2.3],['Views',.7,'right'],['Conv.',.8,'right'],['L4W',.8,'right'],['Gap',1.0,'right']],r=>[dProd(r),{t:fmt(r.views),align:'right'},{t:dPc(r.conv),align:'right'},{t:dPc(r.base),align:'right'},{runs:[{t:`−${(r.gap||0).toFixed(1)}`,color:D.down,bold:true}],align:'right'}],g.gaps.count);
+        tbl(6.8,'Views, no purchases',g.zero.rows,[['Product',3.0],['Views',.9,'right'],['Expected items',1.7,'right']],r=>[dProd(r),{t:fmt(r.views),align:'right'},{t:Number.isFinite(r.expected)&&r.expected>0?r.expected.toFixed(1):'—',align:'right'}],g.zero.count);
+        s.text(.9,5.5,11.5,.4,[[{t:'● ',color:D.yellow},{t:'Stronger signal. ',color:D.muted},{t:'Gap and expected items use each product’s own prior four-week conversion at current views. Check stock, sizes, price, offers and tracking before acting.',color:D.muted}]],{size:8,lh:125});
+        deckFooter(s,lab,next());
+        // d Opportunities
+        s=deck.add();
+        const imp=g.improving.rows[0];
+        deckHead(s,`${up} · OPPORTUNITIES`,imp?`BEST IMPROVER: ${dTrunc(imp.name,40).toUpperCase()}`:'NO CLEAR IMPROVERS THIS WEEK',imp?`About ${(imp.uplift||0).toFixed(1)} more items than at its own L${n||4}W conversion, at current views.`:'No products beat their own history by enough to rank.');
+        tbl(.9,'Improving products',g.improving.rows,[['Product',2.3],['Views',.7,'right'],['Conv.',.8,'right'],['L4W',.8,'right'],['Gain',1.0,'right']],r=>[dProd(r),{t:fmt(r.views),align:'right'},{t:dPc(r.conv),align:'right'},{t:dPc(r.base),align:'right'},{runs:[{t:`+${(r.uplift||0).toFixed(1)}`,color:D.up,bold:true}],align:'right'}],g.improving.count);
+        tbl(6.8,'Exposure opportunities',g.exposure.rows,[['Product',2.3],['Views',.7,'right'],['Conv.',.8,'right'],['Bought',1.0,'right'],['',.8]],r=>[dProd(r),{t:fmt(r.views),align:'right'},{t:dPc(r.conv),align:'right'},{t:fmt(r.purchases),align:'right'},''],g.exposure.count);
+        s.text(.9,5.5,11.5,.5,[[{t:'● ',color:D.yellow},{t:`Stronger signal. Exposure opportunities convert well on relatively low views, so they may be worth more onsite visibility. ${fmt(g.winners.count)} consistent performer${g.winners.count===1?'':'s'} also ranked; see the dashboard for the full list.`,color:D.muted}]],{size:8,lh:125});
+        deckFooter(s,lab,next());
+      }
+      // Notes
+      s=deck.add();deckHead(s,'METHOD','HOW TO READ THIS DECK');
+      const missing=MARKETS.filter(([c])=>!mk.some(m=>m.code===c)).map(([,n])=>n),endsDiffer=new Set(mk.map(m=>m.end)).size>1;
+      const notes=[
+        [{t:'Periods. ',color:D.yellow,bold:true},'Each market uses five consecutive seven-day GA4 reports. The current period is L7; WOW compares L7 with L14; L4W is the average of L14 to L35 for volumes and combined counts for rates.'],
+        [{t:'Conversion. ',color:D.yellow,bold:true},'Items purchased ÷ items viewed. Add-to-cart rate is items added to cart ÷ items viewed. These are item counts, not matched shopper journeys.'],
+        [{t:'Product lists. ',color:D.yellow,bold:true},'Each market ranks its own products against its own benchmarks. Stronger signals rank ahead of monitoring candidates, and a product can appear in more than one list.'],
+        [{t:'Period ends. ',color:D.yellow,bold:true},mk.map(m=>`${m.code} ${dDmy(m.end)}`).join(' · ')+(endsDiffer?'. The markets end on different dates, so check they are comparable.':'.')],
+        ...(missing.length?[[{t:'Not included. ',color:D.yellow,bold:true},`${missing.join(', ')} had no data loaded when this deck was built.`]]:[])
+      ];
+      s.text(.9,1.9,11.5,4.5,notes,{size:10,lh:150,color:D.text});
+      deckFooter(s,apacLabel,next());
+      return {blob:deck.blob(),end:endMax,count:mk.length,slides:deck.slides.length};
+    }
+    function updateDeckBox(){
+      const btn=document.getElementById('buildDeckBtn'),st=document.getElementById('deckStatus');if(!btn||!st)return;
+      const loaded=MARKETS.filter(([c])=>uploads.get(c)?.result),missing=MARKETS.filter(([c])=>!uploads.get(c)?.result).map(([c])=>c);
+      btn.disabled=!loaded.length;
+      st.textContent=loaded.length?`${loaded.length} of ${MARKETS.length} markets loaded${missing.length?` (${missing.join(', ')} not loaded)`:''}. Builds an editable PowerPoint with an APAC summary and a section for each loaded market.`:'Load at least one market’s workbook in Data setup to build the weekly APAC deck.';
+    }
+    function installDeck(){
+      updateDeckBox();
+      document.getElementById('buildDeckBtn').onclick=async()=>{
+        const btn=document.getElementById('buildDeckBtn'),st=document.getElementById('deckStatus');btn.disabled=true;st.textContent='Building deck…';await pause();
+        try{const r=await buildApacDeck();if(!r){st.textContent='No markets loaded.';return}
+          const a=document.createElement('a'),url=URL.createObjectURL(r.blob);a.href=url;a.download=`JD_APAC_Product_Conversion_Weekly_${r.end.replace(/-/g,'')}.pptx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
+          st.textContent=`Deck downloaded: ${r.slides} slides covering ${r.count} market${r.count===1?'':'s'}.`;
+        }catch(err){st.textContent='Could not build the deck: '+(err&&err.message||err)}
+        finally{btn.disabled=false;renderMarketPills()}
+      };
+    }
 
     installEmailWrap();
+    installDeck();
     installSimpleUpload();
     updateReviewContext();
     switchReportTab('home');
