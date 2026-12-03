@@ -430,6 +430,20 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 .upload-local-note { margin: 12px 0 0; font-size: 11px; color: #aaa; }
 @media (max-width: 800px) { .upload-file-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
+<style>
+.review-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.modal.email-dialog{width:min(1280px,100%);max-height:94vh;display:flex;flex-direction:column;background:#111;color:#fff;border-top:7px solid var(--yellow)}
+.email-dialog .modal-head{border-bottom:1px solid #2a2a2a}.email-dialog .modal-head h2{color:#fff}
+.email-body{display:grid;grid-template-columns:320px minmax(0,1fr);gap:0;min-height:0;flex:1;overflow:hidden}
+.email-controls{padding:16px 18px;overflow:auto;border-right:1px solid #2a2a2a;display:flex;flex-direction:column;gap:6px}
+.email-controls label,.email-sections legend{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#aaa;margin-top:8px}
+.email-controls input[type=text],.email-controls textarea,.email-controls select{width:100%;font-size:12px}
+.email-controls textarea{resize:vertical;background:#181818;color:#fff;border:1px solid #3a3a3a;border-radius:6px;padding:8px;line-height:1.5}
+.email-check input{width:16px;height:16px;flex:none;margin:0}.email-sections{border:0;padding:0;margin:8px 0 0}.email-check{display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;font-size:12px;color:#fff;text-transform:none;letter-spacing:0;margin:4px 0}
+.email-preview-wrap{background:#f1f1ee;min-height:0}#emailPreview{width:100%;height:100%;min-height:60vh;border:0;background:#f1f1ee;display:block}
+.email-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid #2a2a2a;padding:12px 18px}.email-actions #emailStatus{margin-right:auto;font-size:11px;color:#ddd}
+@media(max-width:860px){.email-body{grid-template-columns:1fr;overflow:auto}.email-controls{border-right:0;border-bottom:1px solid #2a2a2a}}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -451,7 +465,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
     </nav>
     <section id="homePanel" role="tabpanel" aria-labelledby="homeTab"><div class="market-chooser"><div id="marketPills" class="market-pills" role="group" aria-label="Choose a market and open data setup"></div></div></section>
     <div id="dashboardPanel" role="tabpanel" aria-labelledby="dashboardTab" hidden>
-    <div class="review-heading"><div><p class="eyebrow">PRODUCT CONVERSION REVIEW</p><h1 id="reviewMarket">Australia</h1><p id="reviewPeriod">Upload a market workbook to start your review.</p></div><button class="btn" id="changeDataBtn">Change market / data ↗</button></div>
+    <div class="review-heading"><div><p class="eyebrow">PRODUCT CONVERSION REVIEW</p><h1 id="reviewMarket">Australia</h1><p id="reviewPeriod">Upload a market workbook to start your review.</p></div><div class="review-actions"><button class="btn secondary" id="emailWrapBtn" type="button" hidden>Email wrap ✉</button><button class="btn" id="changeDataBtn">Change market / data ↗</button></div></div>
     <div id="emptyReview" class="empty-review"><h2>Start with your market data</h2><p>Upload L7 and the four preceding weeks in Data setup. Your conversion priorities will appear here.</p><button class="btn secondary" id="startSetupBtn">Open data setup</button></div>
     <div class="notice" id="notice"></div>
     <div class="period-strip" hidden><strong id="currentWeekLabel"></strong><strong id="previousWeekLabel"></strong><strong id="baselineLabel"></strong><span id="coverageLabel"></span></div>
@@ -535,13 +549,32 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
     <section id="guidePanel" role="tabpanel" aria-labelledby="guideTab" hidden><div class="guide-export-bar"><button id="exportGuideBtn" class="btn secondary" type="button">Export guide ↗</button><span>Download a standalone guide · includes Print / Save as PDF</span></div>
       <div class="guide-intro"><span class="guide-eyebrow">WEEKLY PRODUCT REVIEW</span><h2>Your files. Your market. Clear priorities.</h2><p>For trading, merchandising, marketing and digital operations teams reviewing product demand and conversion.</p></div>
       <div class="guide-grid">
-        <article class="panel guide-card"><h3>1 · Upload and check</h3><p>Choose a market from Markets, then upload its Excel .xlsx workbook. L7 Days through L35 Days map automatically. GA4 metadata and totals above the actual column headers are skipped automatically.</p><p>The app reads Last Run On from each report tab and sets L7 to the seven days ending the day before that run. This keeps older exports correctly labelled. All five reports must have run on the same date. If no readable run date is stored, enter the actual L7 end date in the fallback field.</p><p>Reports with a known row-count shortfall, missing required columns or blank breakdown are blocked. Files without GA4 completeness metadata are marked unverified; reconcile them with GA4 before making decisions. Only rows in the files can be analysed.</p></article>
-        <article class="panel guide-card"><h3>2 · Compare correctly</h3><p>WOW / vs LW compares the selected period with its immediate predecessor. For the current period, the historical comparison uses all four uploaded prior periods (L14, L21, L28 and L35). Older periods have shorter history and are labelled accordingly.</p><p>Weekly volume baseline = sum of L14, L21, L28 and L35 totals ÷ 4. ATC and conversion baseline = combined lookback numerator ÷ combined views, not an average of weekly percentages. A missing product row contributes zero in that period; missing files are never treated as zero.</p><p>L7 is compared with L14 for WOW and with the weekly average of L14, L21, L28 and L35 for the four-week comparison. Each tab is a separate seven-day period.</p><p>Keep the same GA4 property, filters, timezone and reporting scope across the five reports. Product conversion = items purchased ÷ items viewed × 100. ATC rate = items added to cart ÷ items viewed × 100.</p></article>
-        <article class="panel guide-card"><h3>3 · Key products and full results</h3><p>Key products shows an independent ranked shortlist of up to ten candidates per category, using benchmarks calculated within the selected market. Select a category card to open its shortlist on a separate screen; a product can appear in more than one list. Stronger signal and Worth monitoring labels distinguish evidence levels; when fewer than ten meet the basic ranking criteria, only available candidates are shown. Select a product to inspect its five-period trend, volumes, ATC rate and purchase/cart ratio. Use View all matching products to open the full filtered list.</p><p>All products includes every product in the selected period, aggregated by Item ID. Use search, highlight, review-signal and view-volume filters. Choose 25, 50 or 100 rows per page; sorting applies to all matching products. Export filtered CSV includes all matching pages, in the displayed sort order.</p><p>The baseline combines prior purchases and views before calculating conversion. Item gaps and gains measure a scenario at current views, not proven lost sales. Traffic floors, selling-product benchmarks and signal-level rules are listed under Market ranking rules and signal levels. Groups overlap. Products with low volume or limited history stay in the full list.</p></article>
-        <article class="panel guide-card"><h3>4 · Review and share</h3><p>Open a product to review its weekly history and conversion trend. Use Export filtered CSV in All products to share the matching products.</p><p>Optional Veracity workbooks and catalogue CSVs match GA4 Item ID to shopify_id. The Brand Ref is shown where available, and the exported product handle or URL opens the product on the selected storefront.</p><p>Uploads stay in memory in this tab. Closing or refreshing removes imported performance data. Performance files are processed locally. External links open only when clicked. The demo is sample data.</p></article>
+        <article class="panel guide-card"><h3>1 · Set up your market</h3><p>Open the dashboard HTML in your browser and choose Australia, New Zealand, Malaysia, Singapore or Thailand from Markets. In Data setup, use Open export sheet to find the market’s GA4 reports and export them as one Excel workbook.</p><p>Under Conversion report, select Choose report and upload the .xlsx. Check the filename and detected dates. Under Product links catalogue, select Choose catalogue to add Brand Refs and links from that market’s Veracity export. Both upload cards are always visible. You can build a conversion report with just the GA4 workbook.</p><p>Select Build report below the upload cards. The dashboard opens when processing finishes. Use View dashboard to return to a report you already built. Clear this market removes the report and catalogue for the selected market.</p></article>
+        <article class="panel guide-card"><h3>2 · Check dates and coverage</h3><p>Use five consecutive, non-overlapping seven-day reports. L7 Days runs from 7 days ago through yesterday. L14 Days covers 14 to 8 days ago, L21 Days covers 21 to 15 days ago, L28 Days covers 28 to 22 days ago, and L35 Days covers 35 to 29 days ago.</p><p>Use the same GA4 property, filters, timezone and reporting scope. The dashboard maps tabs by name and uses Last Run On to label L7 as the seven days ending the day before the run. Run all five reports on the same date. If the dashboard cannot determine the date, enter the actual L7 end date when prompted.</p><p>Required fields are Item ID, Item name, Items viewed, Items added to cart and Items purchased. Duplicate product rows are combined by Item ID. Known GA4 row-count shortfalls, missing columns and blank breakdowns are blocked. If completeness is marked unverified, reconcile the export against GA4.</p></article>
+        <article class="panel guide-card"><h3>3 · Read the comparisons</h3><p>All metrics opens by default and can be collapsed. It shows views, add-to-carts, purchases, add-to-cart rate and conversion. Positive changes are green and negative changes are red.</p><p>WoW compares the selected period with the immediately preceding period. For L7, the L4W baseline uses L14 through L35. The volume baseline is the average weekly total. The conversion baseline divides combined purchases by combined views, and add-to-cart rate uses combined add-to-carts divided by combined views. Older periods use the available shorter history.</p></article>
+        <article class="panel guide-card"><h3>4 · Review key products</h3><p>Choose a category card to open its own review screen. Each screen shows the top-ranked product, why it surfaced, the shortlist size, stronger-signal count and total ranked candidates. The table shows up to ten products, the product’s prior conversion rate where available, and the change in percentage points.</p><p>Conversion gaps flags products below their own historical conversion. Views, no purchases flags high-traffic products with zero purchases. Improving products flags gains versus their own history. Consistent performers flags repeat sellers with healthy conversion. Exposure opportunities flags strong converters with relatively low or declining views.</p><p>Market-specific benchmarks drive the rankings. Stronger signals rank before monitoring candidates, and a product can appear in multiple categories. Estimated item gaps and gains show what would happen at current views if the historical conversion rate held. Use them to prioritise checks on stock, sizing, price, offers and tracking.</p></article>
+        <article class="panel guide-card"><h3>5 · Find, open and export products</h3><p>Use View all matching products from a category, or open All products for the full selected-period list. Search by product name, Item ID or Brand Ref. Filter by highlight, review signal, signal level or views. Sort the table and select 25, 50 or 100 rows per page. Export filtered CSV includes matching results across all pages.</p><p>Select View to see the product’s conversion trend and weekly views, add-to-carts and purchases. Closing product detail returns you to the same row.</p><p>The catalogue matches GA4 Item ID to Shopify ID within the selected market. Brand Refs appear where matched. View on JD uses the exported product URL or combines the product handle with the storefront shown in Data setup. Products without a usable link remain in the table.</p></article>
+        <article class="panel guide-card"><h3>6 · Save and share</h3><p>Uploads are processed locally and kept in the open browser tab. Reloading or closing it clears the imported reports and catalogues. Product links open only when selected.</p><p>Use Guide → Export guide to download the standalone HTML guide. Open that file and choose Print / Save as PDF if you want a PDF copy.</p></article>
       </div><button class="btn secondary" id="guideBackBtn">Back to dashboard</button>
     </section>
   </main>
+
+  <div class="modal-backdrop" id="emailModal" role="dialog" aria-modal="true" aria-labelledby="emailTitle">
+    <div class="modal email-dialog">
+      <div class="modal-head"><div><h2 id="emailTitle">Email wrap</h2><p class="small-note">Build a market wrap with tables and charts. Copy it into Outlook, or download a draft.</p></div><button class="modal-close" id="emailClose" type="button" aria-label="Close email wrap">×</button></div>
+      <div class="email-body">
+        <div class="email-controls">
+          <label for="emailSubject">Subject</label><input id="emailSubject" type="text">
+          <label for="emailTo">To (optional, used in .eml draft)</label><input id="emailTo" type="text" placeholder="name@company.com; name2@company.com">
+          <label for="emailCommentary">Trade commentary (optional)</label><textarea id="emailCommentary" rows="6" placeholder="Add your read on the week. Blank lines start a new paragraph."></textarea>
+          <label for="emailRows">Products per category</label><select id="emailRows"><option>3</option><option selected>5</option><option>10</option></select>
+          <fieldset class="email-sections"><legend>Include</legend><div id="emailSections"></div></fieldset>
+        </div>
+        <div class="email-preview-wrap"><iframe id="emailPreview" title="Email preview" sandbox="allow-same-origin"></iframe></div>
+      </div>
+      <div class="modal-actions email-actions"><span id="emailStatus" role="status" aria-live="polite"></span><button class="btn secondary" id="emailHtml" type="button">Download .html</button><button class="btn secondary" id="emailEml" type="button">Download .eml draft</button><button class="btn" id="emailCopy" type="button">Copy for Outlook</button><button class="btn secondary" id="emailDone" type="button">Close</button></div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="classificationModal" role="dialog" aria-modal="true" aria-labelledby="classificationTitle">
     <div class="modal">
@@ -1045,7 +1078,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       $('storeDomain').onchange=e=>marketData().domain=e.target.value.trim();
       $('workbookFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const data=marketData(),market=state.market;progress('Reading workbook…');$('buildReport').disabled=true;marketSelect.disabled=true;try{const workbook=await openWorkbook(file);data.workbook=workbook;data.configs=await workbook.configurations();data.slots=['l7days','l14days','l21days','l28days','l35days'].map(key=>({tab:workbook.sheets.find(s=>norm(s.name)===key)?.name||''}));data.confirmed=false;$('confirmPeriods').checked=false;$('workbookStatus').textContent=file.name+' · '+workbook.sheets.length+' tabs · L7 / L14 / L21 / L28 / L35';renderUploadSlots();progress(configurationIssues(data).join(' ')||'L7/L14/L21/L28/L35 mapped. Confirm dates and build the report.')}catch(err){progress(err.message)}finally{$('buildReport').disabled=false;marketSelect.disabled=false}};
       $('buildReport').onclick=buildUploadedReport;
-      $('clearMarket').onclick=()=>{if(marketSelect.disabled||!confirm('Remove imported performance data and links for '+state.market+'? Your saved actions are kept.'))return;uploads.delete(state.market);restoreMarket()};
+      $('clearMarket').onclick=()=>{if(marketSelect.disabled||!confirm('Remove imported performance data and links for '+state.market+'?'))return;uploads.delete(state.market);restoreMarket()};
       $('catalogueFile').onchange=async e=>{const file=e.target.files[0];if(!file||marketSelect.disabled)return;const input=e.target;input.disabled=true;$('chooseCatalogueBtn').disabled=true;$('buildReport').disabled=true;marketSelect.disabled=true;$('catalogueStatus').textContent='Reading catalogue…';try{await importCatalogue(file)}catch(err){$('catalogueStatus').textContent=err.message}finally{input.disabled=false;$('chooseCatalogueBtn').disabled=false;input.value='';$('buildReport').disabled=false;marketSelect.disabled=false}};
       restoreMarket();
     }
@@ -1088,7 +1121,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
     function updateReviewContext(){
       const name=MARKETS.find(([id])=>id===state.market)?.[1]||state.market;
       $('reviewMarket').textContent=name;$('setupMarketTitle').textContent=name+' · Data setup';renderMarketPills();
-      $('emptyReview').hidden=state.week!==null;$('dashboardPanel').classList.toggle('is-empty',state.week===null);
+      $('emptyReview').hidden=state.week!==null;$('emailWrapBtn').hidden=state.week===null;$('dashboardPanel').classList.toggle('is-empty',state.week===null);
       $('reviewPeriod').textContent=state.week===null?'Upload a market workbook in Data setup.':`${periodLabel(state.week)} · compared with ${priorWeeks(state.week,4).length} prior week${priorWeeks(state.week,4).length===1?'':'s'}`;
       if(state.week===null){$('priorityNote').textContent='Select a market and upload its workbook to begin.';$('comparisonNote').textContent='Awaiting data';}
     }
@@ -1391,6 +1424,161 @@ function rankMarketProducts(current,priorPeriods){
 
     initUploads();
     installResults();
+    /* ===== Email wrap (per market) ===== */
+    const EMAIL_SECTIONS=[['headlines','Headlines'],['kpis','KPI tiles'],['trends','Weekly trend charts'],['funnel','Funnel chart'],['table','Period comparison table'],['gaps','Conversion gaps'],['zero','Views, no purchases'],['improving','Improving products'],['winners','Consistent performers'],['exposure','Exposure opportunities']];
+    const EMAIL={rows:5,commentary:'',subject:'',to:'',on:Object.fromEntries(EMAIL_SECTIONS.map(([k])=>[k,true])),market:null};
+    const eF='font-family:Arial,Helvetica,sans-serif;',eBorder='#e3e3de',eYellow='#FFE600',eGreen='#0a8f4d',eRed='#d8222a';
+    const eDmy=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(2,4)}`:'';
+    const eDm=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?`${iso.slice(8,10)}/${iso.slice(5,7)}`:'';
+    const eTrunc=(s,n)=>{s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s};
+    const eMarketName=()=>MARKETS.find(([c])=>c===state.market)?.[1]||state.market;
+    function eChg(v,b,pp){
+      if(v===null||v===undefined||!Number.isFinite(v)||b===null||b===undefined||!Number.isFinite(b)||(!pp&&b===0))return `<span style="color:#888888">n/a</span>`;
+      const c=pp?(v-b)*100:(v/b-1)*100,zero=Math.abs(c)<1e-9,col=zero?'#888888':c>0?eGreen:eRed,sign=zero?'':c>0?'+':'−';
+      return `<span style="color:${col};font-weight:bold">${sign}${Math.abs(c).toFixed(pp?2:1)}${pp?'pp':'%'}</span>`;
+    }
+    function eSection(title,sub,inner){
+      return `<tr><td style="padding:22px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-left:4px solid ${eYellow};padding:1px 0 1px 10px"><div style="${eF}font-size:16px;font-weight:bold;color:#111111;line-height:1.3">${title}</div>${sub?`<div style="${eF}font-size:12px;color:#6b6b6b;line-height:1.5;padding-top:2px">${sub}</div>`:''}</td></tr></table><div style="height:10px;line-height:10px;font-size:0">&nbsp;</div>${inner}</td></tr>`;
+    }
+    function eWeekLabel(week){const i=5-Number(week);return `L${(i+1)*7}<br><span style="font-weight:normal">${eDm(periodDates(i).end)}</span>`}
+    function eColumns(title,sub,weeks,values,fmtFn){
+      const finite=values.filter(Number.isFinite),max=Math.max(...finite,0)||1,H=92,last=values.length-1;
+      const cols=values.map((v,i)=>{const h=Math.max(2,Math.round((Number.isFinite(v)?v:0)/max*H)),col=i===last?'#111111':'#c4c4bd';return `<td align="center" valign="bottom" style="padding:0 3px"><div style="${eF}font-size:11px;font-weight:bold;color:#111111;padding-bottom:3px">${fmtFn(v)}</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" width="28"><tr><td width="28" height="${h}" bgcolor="${col}" style="background-color:${col};height:${h}px;font-size:0;line-height:0">&nbsp;</td></tr></table></td>`}).join('');
+      const labels=weeks.map((w,i)=>`<td align="center" valign="top" style="${eF}font-size:10px;line-height:1.35;color:${i===last?'#111111':'#777777'};font-weight:${i===last?'bold':'normal'};padding-top:4px;border-top:1px solid #111111">${eWeekLabel(w)}</td>`).join('');
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="border:1px solid ${eBorder}"><tr><td style="padding:12px 10px 10px"><div style="${eF}font-size:12px;font-weight:bold;color:#111111">${title}</div><div style="${eF}font-size:11px;color:#777777;padding:1px 0 10px">${sub}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${cols}</tr><tr>${labels}</tr></table></td></tr></table>`;
+    }
+    function eHBars(items,color,widths=[38,44,18]){
+      const max=Math.max(...items.map(x=>x.value),0)||1;
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${items.map(x=>{const pct=Math.max(1,Math.min(100,Math.round(x.value/max*100)));return `<tr><td width="${widths[0]}%" valign="middle" style="${eF}font-size:11px;color:#111111;padding:4px 8px 4px 0;line-height:1.35">${x.label}</td><td width="${widths[1]}%" valign="middle"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="${pct}%" height="12" bgcolor="${color}" style="background-color:${color};height:12px;font-size:0;line-height:0">&nbsp;</td><td style="font-size:0;line-height:0">&nbsp;</td></tr></table></td><td width="${widths[2]}%" align="right" valign="middle" style="${eF}font-size:11px;font-weight:bold;color:#111111;padding:4px 0 4px 8px;white-space:nowrap">${x.text}</td></tr>`}).join('')}</table>`;
+    }
+    function eProductName(x){
+      const data=marketData(),url=safeUrl(data.links.get(x.id)||''),ref=data.brandRefs.get(x.id),nm=esc(eTrunc(x.name||x.id,64));
+      const link=url?`<a href="${esc(url)}" style="color:#111111;text-decoration:underline">${nm}</a>`:nm;
+      return `<div style="${eF}font-size:12px;font-weight:bold;line-height:1.35;color:#111111">${link}</div><div style="${eF}font-size:10px;color:#888888">${esc(x.id)}${ref?' · '+esc(ref):''}</div>`;
+    }
+    function eCategory(group,n){
+      const g=HIGHLIGHT_GROUPS[group],matches=groupProducts(group),rows=matches.slice(0,n),sub=`${rows.length} of ${fmt(matches.length)} ranked candidates · ${esc(g.hint)}`;
+      if(!rows.length)return eSection(esc(g.name),sub,`<div style="${eF}font-size:12px;color:#6b6b6b;padding:8px 0">No products met this category’s ranking criteria this week.</div>`);
+      let chart='';
+      if(group==='gaps'||group==='improving'){
+        const key=group==='gaps'?'ownGap':'upliftItems',color=group==='gaps'?eRed:eGreen;
+        const items=rows.filter(x=>Number.isFinite(x[key])&&x[key]>0).map(x=>({label:esc(eTrunc(x.name||x.id,40)),value:x[key],text:`${group==='gaps'?'−':'+'}${x[key].toFixed(1)} items`}));
+        if(items.length)chart=`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="border:1px solid ${eBorder};margin-bottom:10px"><tr><td style="padding:10px 12px"><div style="${eF}font-size:11px;font-weight:bold;color:#111111;padding-bottom:6px">Estimated item ${group==='gaps'?'gap':'gain'} at current views vs own L4W conversion</div>${eHBars(items,color,[40,38,22])}</td></tr></table>`;
+      }
+      const th=(t,al='left',w='')=>`<th align="${al}" ${w?`width="${w}"`:''} bgcolor="#111111" style="${eF}background-color:#111111;color:#ffffff;font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:7px 8px;font-weight:bold">${t}</th>`;
+      const td=(c,al='left',extra='')=>`<td align="${al}" valign="top" style="${eF}font-size:12px;color:#111111;padding:8px;border-bottom:1px solid ${eBorder};${extra}">${c}</td>`;
+      const body=rows.map((x,i)=>{
+        const strong=x.levels[group]==='Stronger signal',tier=strong?`<span style="background-color:${eYellow};color:#111111;font-size:10px;font-weight:bold;padding:2px 5px">Stronger signal</span>`:`<span style="color:#6b6b6b;font-size:10px;font-weight:bold;border:1px solid #c4c4bd;padding:1px 5px">Worth monitoring</span>`;
+        const prior=x.baseConversion===null||x.baseConversion===undefined?'—':`${reviewPercent(x.baseConversion)}<div style="font-size:10px">${eChg(x.conversion,x.baseConversion,true)}</div>`;
+        return `<tr>${td(i+1,'left','color:#888888')}${td(eProductName(x))}${td(fmt(x.views),'right')}${td(reviewPercent(x.conversion),'right','font-weight:bold')}${td(prior,'right')}${td(`${tier}<div style="font-size:11px;color:#444444;line-height:1.45;padding-top:4px">${esc(highlightReason(x,group))}</div>`)}</tr>`;
+      }).join('');
+      const table=`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>${th('#','left','4%')}${th('Product','left','27%')}${th('Views','right','10%')}${th('Conv.','right','10%')}${th('Own L4W','right','12%')}${th('Why it surfaced','left','37%')}</tr>${body}</table>`;
+      return eSection(esc(g.name),sub,chart+table);
+    }
+    function buildEmailWrap(){
+      if(state.week===null)return null;
+      const w=state.week,idx=5-Number(w),per=periodDates(idx),name=eMarketName(),weeks=state.weekList.filter(x=>x<=w).slice(-5),prior=priorWeeks(w,4),n=prior.length;
+      const cur=totals(aggregate(w)),prev=state.previousWeek===null?null:totals(aggregate(state.previousWeek)),base=n?totals(aggregateWeeks(prior)):null;
+      const val=(t,k)=>t===null?null:k==='atcRate'?rate(t.atcs,t.views):k==='conversion'?rate(t.purchases,t.views):t[k];
+      const on=EMAIL.on,N=EMAIL.rows,out=[];
+      const series=weeks.map(x=>totals(aggregate(x)));
+      // Header
+      out.push(`<tr><td bgcolor="#111111" style="background-color:#111111;padding:20px 28px;border-bottom:5px solid ${eYellow}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle"><div style="${eF}font-size:11px;letter-spacing:.14em;color:${eYellow};font-weight:bold">APAC DIGITAL · JD SPORTS</div><div style="${eF}font-size:24px;font-weight:bold;color:#ffffff;padding-top:6px;line-height:1.2">${esc(name)} · Product conversion wrap</div><div style="${eF}font-size:12px;color:#cfcfcf;padding-top:6px;line-height:1.5">${esc(eDmy(per.start))} – ${esc(eDmy(per.end))} (L7) · compared with last week and the prior ${n||'—'}-week average</div></td><td align="right" valign="top" width="64"><div style="${eF}background-color:${eYellow};color:#111111;font-size:18px;font-weight:bold;padding:8px 10px;text-align:center">${esc(state.market)}</div></td></tr></table></td></tr>`);
+      // Commentary
+      const paras=EMAIL.commentary.trim().split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+      if(paras.length)out.push(`<tr><td style="padding:22px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fffbe0" style="background-color:#fffbe0;border:1px solid #efe27a"><tr><td style="padding:12px 14px"><div style="${eF}font-size:10px;letter-spacing:.1em;font-weight:bold;color:#7a6c00;padding-bottom:5px">TRADE COMMENTARY</div>${paras.map(p=>`<p style="${eF}font-size:13px;line-height:1.6;color:#111111;margin:0 0 8px">${esc(p).replace(/\n/g,'<br>')}</p>`).join('')}</td></tr></table></td></tr>`);
+      // Headlines
+      if(on.headlines){
+        const L=[],cC=val(cur,'conversion'),pC=val(prev,'conversion'),bC=val(base,'conversion');
+        L.push(`Product conversion was <b>${pc(cC)}</b> (${eChg(cC,pC,true)} WOW${n?`, ${eChg(cC,bC,true)} vs L${n}W`:''}).`);
+        L.push(`Item views were <b>${fmt(cur.views)}</b> (${eChg(cur.views,prev?prev.views:null,false)} WOW${n?`, ${eChg(cur.views,base.views,false)} vs L${n}W average`:''}) and add-to-cart rate was <b>${pc(val(cur,'atcRate'))}</b> (${eChg(val(cur,'atcRate'),val(prev,'atcRate'),true)} WOW).`);
+        const gap=groupProducts('gaps')[0],imp=groupProducts('improving')[0],zero=groupProducts('zero');
+        if(gap&&Number.isFinite(gap.ownGap))L.push(`Largest conversion gap: <b>${esc(eTrunc(gap.name||gap.id,60))}</b>, about ${gap.ownGap.toFixed(1)} fewer items than at its own L${n}W rate.`);
+        if(imp&&Number.isFinite(imp.upliftItems))L.push(`Strongest improver: <b>${esc(eTrunc(imp.name||imp.id,60))}</b>, about ${imp.upliftItems.toFixed(1)} more items than at its own L${n}W rate.`);
+        if(zero.length)L.push(`${fmt(zero.length)} product${zero.length===1?'':'s'} flagged with high views and no purchases.`);
+        out.push(eSection('Headlines','',`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${L.map(t=>`<tr><td width="14" valign="top" style="${eF}font-size:13px;color:#111111;line-height:1.55">•</td><td style="${eF}font-size:13px;color:#111111;line-height:1.55;padding-bottom:4px">${t}</td></tr>`).join('')}</table>`));
+      }
+      // KPI tiles
+      if(on.kpis){
+        const tile=(label,value,k,pp,hl)=>`<td width="33%" valign="top" style="padding:0 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${hl?'#fffbe0':'#ffffff'}" style="background-color:${hl?'#fffbe0':'#ffffff'};border:1px solid ${hl?'#111111':eBorder}"><tr><td style="padding:12px 12px 10px"><div style="${eF}font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#6b6b6b;font-weight:bold">${label}</div><div style="${eF}font-size:26px;font-weight:bold;color:#111111;padding:6px 0 6px">${value}</div><div style="${eF}font-size:11px;color:#444444;line-height:1.6">${eChg(val(cur,k),val(prev,k),pp)} WOW<br>${n?`${eChg(val(cur,k),val(base,k),pp)} vs L${n}W`:'No L4W baseline'}</div></td></tr></table></td>`;
+        out.push(`<tr><td style="padding:22px 24px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${tile('Product conversion',pc(val(cur,'conversion')),'conversion',true,true)}${tile('Item views',fmt(cur.views),'views',false,false)}${tile('Add-to-cart rate',pc(val(cur,'atcRate')),'atcRate',true,false)}</tr></table></td></tr>`);
+      }
+      // Trend charts
+      if(on.trends){
+        const sub=`Last ${weeks.length} seven-day periods · week ending`;
+        const cell=(html,pad)=>`<td width="50%" valign="top" style="padding:${pad}">${html}</td>`;
+        const row=(a,b)=>`<tr>${cell(a,'0 5px 10px 0')}${cell(b,'0 0 10px 5px')}</tr>`;
+        out.push(eSection('Weekly performance','Current period highlighted in black.',`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${row(eColumns('Product conversion',sub,weeks,series.map(t=>rate(t.purchases,t.views)),pc),eColumns('Add-to-cart rate',sub,weeks,series.map(t=>rate(t.atcs,t.views)),pc))}${row(eColumns('Item views',sub,weeks,series.map(t=>t.views),fmt),eColumns('Items purchased',sub,weeks,series.map(t=>t.purchases),fmt))}</table>`));
+      }
+      // Funnel
+      if(on.funnel){
+        const items=[{label:'Items viewed',value:cur.views,text:fmt(cur.views)},{label:'Added to cart',value:cur.atcs,text:`${fmt(cur.atcs)} · ${pc(val(cur,'atcRate'))}`},{label:'Purchased',value:cur.purchases,text:`${fmt(cur.purchases)} · ${pc(val(cur,'conversion'))}`}];
+        out.push(eSection('Product funnel','Item counts for the current period. Percentages are of item views.',`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="border:1px solid ${eBorder}"><tr><td style="padding:10px 12px">${eHBars(items,'#111111',[22,46,32])}</td></tr></table>`));
+      }
+      // Comparison table
+      if(on.table){
+        const metrics=[['Item views','views',false],['Items added to cart','atcs',false],['Items purchased','purchases',false],['Add-to-cart rate','atcRate',true],['Product conversion','conversion',true]];
+        const th=(t,al='right')=>`<th align="${al}" bgcolor="#111111" style="${eF}background-color:#111111;color:#ffffff;font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:7px 8px;font-weight:bold">${t}</th>`;
+        const td=(c,al='right',extra='')=>`<td align="${al}" style="${eF}font-size:12px;color:#111111;padding:8px;border-bottom:1px solid ${eBorder};${extra}">${c}</td>`;
+        const fm=(v,pp)=>v===null||v===undefined?'—':pp?pc(v):fmt(v);
+        out.push(eSection('Period comparison',`WOW vs last week · L${n||4}W average is the prior ${n||4}-week volume average; ratios use combined counts.`,`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>${th('Metric','left')}${th('This week')}${th('Last week')}${th('WOW')}${th(`L${n||4}W avg`)}${th('vs avg')}</tr>${metrics.map(([label,k,pp])=>`<tr>${td(label,'left','font-weight:bold')}${td(fm(val(cur,k),pp))}${td(fm(val(prev,k),pp),'right','color:#555555')}${td(eChg(val(cur,k),val(prev,k),pp))}${td(fm(val(base,k),pp),'right','color:#555555')}${td(n?eChg(val(cur,k),val(base,k),pp):'<span style="color:#888888">n/a</span>')}</tr>`).join('')}</table>`));
+      }
+      // Key product categories
+      for(const group of ['gaps','zero','improving','winners','exposure'])if(on[group])out.push(eCategory(group,N));
+      // Notes
+      out.push(`<tr><td style="padding:24px 28px 26px"><div style="${eF}font-size:11px;color:#6b6b6b;line-height:1.6;border-top:1px solid ${eBorder};padding-top:12px">Estimated item gap or gain = items expected at the product’s own L${n||4}W conversion given current views, minus actual items purchased. Use it to prioritise review; stock, size availability, pricing, offers and tracking still need checking separately. Ratios use item quantities from GA4, not matched shopper journeys.<br>Source: GA4 item-level reports · ${esc(name)} · generated from the APAC Product Conversion dashboard on ${esc(eDmy(new Date().toISOString().slice(0,10)))}.</div></td></tr>`);
+      const inner=`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f1ee" style="background-color:#f1f1ee"><tr><td align="center" style="padding:18px 8px"><table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:680px;max-width:100%;background-color:#ffffff">${out.join('')}</table></td></tr></table>`;
+      return {inner,subject:`${name} · Product conversion wrap · w/e ${eDmy(per.end)}`,end:per.end};
+    }
+    function emailDocument(inner,subject){return `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="X-UA-Compatible" content="IE=edge"><title>${esc(subject)}</title></head><body style="margin:0;padding:0;background-color:#f1f1ee">${inner}</body></html>`}
+    function emailFile(name,type,content){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),0)}
+    function b64Utf8(str){const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin)}
+    function emailEml(html,subject,to){
+      const wrap=s=>s.replace(/(.{76})/g,'$1\r\n');
+      return ['X-Unsent: 1',to?`To: ${to.replace(/[\r\n]/g,' ')}`:'To: ',`Subject: =?UTF-8?B?${b64Utf8(subject)}?=`,'MIME-Version: 1.0','Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap(b64Utf8(html))].join('\r\n');
+    }
+    const eFile=ext=>`JD_${state.market}_Conversion_Wrap_${(EMAIL.end||'').replace(/-/g,'')}.${ext}`;
+    function renderEmailPreview(){
+      const built=buildEmailWrap();if(!built)return;EMAIL.end=built.end;
+      if(!EMAIL.subjectEdited)$('emailSubject').value=built.subject;
+      EMAIL.html=built.inner;EMAIL.doc=emailDocument(built.inner,$('emailSubject').value||built.subject);
+      $('emailPreview').srcdoc=EMAIL.doc;
+    }
+    async function copyEmail(){
+      const status=$('emailStatus'),html=emailDocument(EMAIL.html,$('emailSubject').value),text=new DOMParser().parseFromString(EMAIL.html,'text/html').body.textContent.replace(/\s+\n/g,'\n').replace(/[ \t]{2,}/g,' ').trim();
+      try{
+        await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
+        status.textContent='Copied. Paste into a new Outlook email (Ctrl+V).';
+      }catch(err){
+        try{const d=$('emailPreview').contentDocument,sel=d.getSelection(),r=d.createRange();r.selectNodeContents(d.body);sel.removeAllRanges();sel.addRange(r);const ok=d.execCommand('copy');sel.removeAllRanges();status.textContent=ok?'Copied. Paste into a new Outlook email (Ctrl+V).':'Copy was blocked by the browser. Use Download .eml draft instead.'}
+        catch{status.textContent='Copy was blocked by the browser. Use Download .eml draft instead.'}
+      }
+    }
+    function openEmailWrap(){
+      if(state.week===null)return;
+      if(EMAIL.market!==state.market){EMAIL.market=state.market;EMAIL.subjectEdited=false;EMAIL.commentary='';$('emailCommentary').value='';}
+      $('emailTitle').textContent=`Email wrap · ${eMarketName()}`;$('emailStatus').textContent='';
+      $('emailRows').value=String(EMAIL.rows);$('emailTo').value=EMAIL.to;
+      $('emailSections').innerHTML=EMAIL_SECTIONS.map(([k,l])=>`<label class="email-check"><input type="checkbox" data-email-section="${k}" ${EMAIL.on[k]?'checked':''}> ${l}</label>`).join('');
+      $('emailModal').classList.add('open');renderEmailPreview();$('emailCommentary').focus();
+    }
+    function closeEmailWrap(){$('emailModal').classList.remove('open');$('emailWrapBtn').focus()}
+    function installEmailWrap(){
+      let timer=null;const later=()=>{clearTimeout(timer);timer=setTimeout(renderEmailPreview,250)};
+      $('emailWrapBtn').onclick=openEmailWrap;$('emailClose').onclick=closeEmailWrap;$('emailDone').onclick=closeEmailWrap;
+      $('emailModal').onclick=e=>{if(e.target===$('emailModal'))closeEmailWrap()};
+      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('emailModal').classList.contains('open'))closeEmailWrap()});
+      $('emailCommentary').oninput=e=>{EMAIL.commentary=e.target.value;later()};
+      $('emailSubject').oninput=()=>{EMAIL.subjectEdited=true;later()};
+      $('emailTo').oninput=e=>{EMAIL.to=e.target.value};
+      $('emailRows').onchange=e=>{EMAIL.rows=Number(e.target.value)||5;renderEmailPreview()};
+      $('emailSections').onchange=e=>{const k=e.target.dataset.emailSection;if(k){EMAIL.on[k]=e.target.checked;renderEmailPreview()}};
+      $('emailCopy').onclick=copyEmail;
+      $('emailEml').onclick=()=>{emailFile(eFile('eml'),'message/rfc822',emailEml(EMAIL.doc,$('emailSubject').value,$('emailTo').value));$('emailStatus').textContent='Draft downloaded. Open the .eml file to edit and send it from Outlook.'};
+      $('emailHtml').onclick=()=>{emailFile(eFile('html'),'text/html;charset=utf-8',EMAIL.doc);$('emailStatus').textContent='HTML file downloaded.'};
+    }
+
+    installEmailWrap();
     installSimpleUpload();
     updateReviewContext();
     switchReportTab('home');
