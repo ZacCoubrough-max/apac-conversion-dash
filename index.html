@@ -423,6 +423,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 #selectedStockName { font-size: 12px; overflow-wrap: anywhere; color: #eee; }
 .stock-tag{display:inline-block;font-size:10px;font-weight:700;border-radius:10px;padding:2px 8px;margin-top:5px;letter-spacing:0}
 .stock-ok{background:#12301c;color:#52d982}.stock-low{background:#3a3208;color:#ffe600}.stock-oos{background:#3d1616;color:#ff6b6b}.stock-none{background:#262626;color:#aaa}
+.push-settings{display:grid;gap:10px;margin-top:12px}.push-settings label{display:block;font-size:11px;color:#ddd}.push-settings input,.push-settings textarea{display:block;width:100%;margin-top:4px;background:#111;color:#fff;border:1px solid #444;border-radius:6px;padding:7px;font:inherit}
 .stock-line{display:block;font-size:10px;color:#bbb;margin-top:3px}
 .stock-summary{margin:0 0 14px;font-size:12px;color:#ddd}
 .stock-summary:empty{display:none}
@@ -470,7 +471,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 <article class="kpi" data-metric="atcRate" role="button" tabindex="0"><div class="kpi-label">Add-to-Cart Rate</div><div class="kpi-value" id="kpiAtcRate">—</div><div id="deltaAtc" class="delta flat">—</div><div class="kpi-drill">View weekly results →</div></article>
 </section>
     <details class="panel metric-detail" id="allMetricsPanel" open><summary>All metrics · WOW and L4W comparisons</summary><div class="panel-head"><h2>Period comparison</h2><small id="comparisonNote">Upload L7, L14, L21, L28 and L35</small></div><div class="table-scroll"><table><thead><tr><th>Metric</th><th>Selected period</th><th>Previous period</th><th>WOW / vs LW</th><th>Prior weekly average</th><th>Vs average</th></tr></thead><tbody id="comparisonRows"></tbody></table></div></details>
-    <div class="results-tabs" role="tablist" aria-label="Product results"><button id="keyResultsBtn" type="button" role="tab" aria-controls="keyResults" aria-selected="true">Key products</button><button id="allResultsBtn" type="button" role="tab" aria-controls="productDetail" aria-selected="false">All products</button><button id="pushListBtn" type="button" class="mini-btn">Export push list (Excel) ↓</button></div>
+    <div class="results-tabs" role="tablist" aria-label="Product results"><button id="keyResultsBtn" type="button" role="tab" aria-controls="keyResults" aria-selected="true">Key products</button><button id="allResultsBtn" type="button" role="tab" aria-controls="productDetail" aria-selected="false">All products</button><button id="pushListBtn" type="button" class="mini-btn">Export push list (Excel) ↓</button><button id="pushesDocBtn" type="button" class="mini-btn">Export pushes doc tab (Excel) ↓</button></div>
     <section class="priority-section" id="keyResults" role="tabpanel" aria-labelledby="keyResultsBtn"><div class="section-heading"><div><h2>Products worth a closer look</h2><p>Ten ranked products per category where available. Signal labels separate stronger evidence from products worth monitoring.</p></div><button class="mini-btn" id="allProductsBtn">Browse all products</button></div><div id="statusGrid" class="priority-grid"></div><p class="small-note" id="priorityNote"></p>
       <details class="highlight-method"><summary>Market ranking rules and signal levels</summary><p id="methodThresholds"></p><p>Each market calculates its own traffic and selling-product benchmarks from the uploaded data. The current-view floor is the higher of 30 views and the 75th percentile of positive current views. The high-traffic floor is the higher of 100 views and the 90th percentile. Own-history comparisons require views in two prior periods and average weekly views of at least half the current-view floor, with a minimum of 10.</p><p>Conversion gaps ranks products below their own historical conversion, with at least one item expected at that rate. Improving products needs two purchases, higher conversion and at least one item of gain at current views. Zero-purchase lists require high views and exactly zero purchases; prior sales are not required.</p><p>Consistent performers needs two current purchases, conversion at or above the historical selling-product median and at least two prior periods meeting that conversion benchmark with views above the history floor and at least one purchase. Exposure opportunities needs two purchases, conversion at or above the historical selling-product upper quartile, and either below-median selling-product views or views at least 25% below own history while retaining at least 90% of own historical conversion.</p><p>Established selling products have at least four purchases across the prior periods and enough average weekly views. If fewer than ten peers qualify, the benchmark uses products with at least one historical purchase. Peer comparisons remain within the same market; no brand, price or category matching is implied.</p><p>Stronger signal: conversion gaps needs five expected items, an item gap of three, and a decline of at least 20% of own baseline and 10% of the market’s combined historical conversion (minimum 0.01 percentage points). Improving needs five purchases, a gain of three items and the equivalent positive conversion change. Zero purchases needs usable history and three expected items. Consistent performers needs five current purchases and three qualifying prior periods with two purchases each. Exposure opportunities needs five purchases. The last two also need ten benchmark peers. Other eligible candidates are labelled Worth monitoring.</p><p>Lists rank stronger signals first, then item gap or gain, views for zero purchases, consistency for performers, or purchased items for exposure. These are review heuristics, not statistical significance tests. Counts are item quantities, not matched shopper journeys. Unusual aggregate ratios stay in All products for review. Item gaps and gains hold current views constant; they are scenarios, not forecasts. A product may appear in several categories. The app shows fewer than ten when genuine candidates are unavailable.</p></details>
     </section>
@@ -540,6 +541,25 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
             <div class="workbook-picker-row"><button id="chooseStockBtn" type="button" class="btn secondary">Choose stock file ↗</button><span id="selectedStockName">No stock file selected</span></div>
             <input id="stockFile" type="file" accept=".csv,.tsv,.xlsx" hidden>
             <small id="stockStatus" role="status">Reads the Style and Available to Promise columns (G and M in the standard export).</small>
+            <div class="workbook-picker-row"><button id="choosePrevStockBtn" type="button" class="btn secondary">Last week’s stock ↗</button><span id="selectedPrevStockName">No last-week file</span></div>
+            <input id="prevStockFile" type="file" accept=".csv,.tsv,.xlsx" hidden>
+            <small id="prevStockStatus" role="status">Optional. Lets the pushes doc detect Restocks and styles new to the stock file.</small>
+          </section>
+          <section class="workbook-picker" aria-labelledby="salesHeading">
+            <h3 id="salesHeading">Sales report <span class="optional-tag">optional · AU / NZ</span></h3>
+            <p>Upload last week’s style sales report (Excel). Used for LW Top Sellers (online, full price, by class), plus class, brand, franchise and pricing in the pushes doc.</p>
+            <div class="workbook-picker-row"><button id="chooseSalesBtn" type="button" class="btn secondary">Choose sales report ↗</button><span id="selectedSalesName">No sales report selected</span></div>
+            <input id="salesFile" type="file" accept=".xlsx" hidden>
+            <small id="salesStatus" role="status">Reads Style Code, Class, Pricing and the market’s online (CC+SH) Complete $ and units.</small>
+          </section>
+          <section class="workbook-picker" aria-labelledby="pushSettingsHeading">
+            <h3 id="pushSettingsHeading">Pushes doc settings</h3>
+            <div class="push-settings">
+              <label>High stock for 0 SELLERS (units)<input id="setHighStock" type="number" min="1" value="50"></label>
+              <label>Top sellers per adult class<input id="setTopAdult" type="number" min="1" value="20"></label>
+              <label>Top sellers per kids class<input id="setTopKids" type="number" min="1" value="10"></label>
+              <label>New In style codes (one per line, optional)<textarea id="newInList" rows="3" placeholder="e.g. 1203A537.020"></textarea></label>
+            </div>
           </section>
         </div>
         <div id="uploadSlots" hidden></div><input id="confirmPeriods" type="checkbox" hidden>
@@ -555,7 +575,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
         <article class="panel guide-card"><h3>2 · Check dates and coverage</h3><p>Use five consecutive, non-overlapping seven-day reports. L7 Days runs from 7 days ago through yesterday. L14 Days covers 14 to 8 days ago, L21 Days covers 21 to 15 days ago, L28 Days covers 28 to 22 days ago, and L35 Days covers 35 to 29 days ago.</p><p>Use the same GA4 property, filters, timezone and reporting scope. The dashboard maps tabs by name and uses Last Run On to label L7 as the seven days ending the day before the run. Run all five reports on the same date. If the dashboard cannot determine the date, enter the actual L7 end date when prompted.</p><p>Required fields are Item ID, Item name, Items viewed, Items added to cart and Items purchased. Duplicate product rows are combined by Item ID. Known GA4 row-count shortfalls, missing columns and blank breakdowns are blocked. If completeness is marked unverified, reconcile the export against GA4.</p></article>
         <article class="panel guide-card"><h3>3 · Read the comparisons</h3><p>All metrics opens by default and can be collapsed. It shows views, add-to-carts, purchases, add-to-cart rate and conversion. Positive changes are green and negative changes are red.</p><p>WoW compares the selected period with the immediately preceding period. For L7, the L4W baseline uses L14 through L35. The volume baseline is the average weekly total. The conversion baseline divides combined purchases by combined views, and add-to-cart rate uses combined add-to-carts divided by combined views. Older periods use the available shorter history.</p></article>
         <article class="panel guide-card"><h3>4 · Review key products</h3><p>Choose a category card to open its own review screen. Each screen shows the top-ranked product, why it surfaced, the shortlist size, stronger-signal count and total ranked candidates. The table shows up to ten products, the product’s prior conversion rate where available, and the change in percentage points.</p><p>Conversion gaps flags products below their own historical conversion. Views, no purchases flags high-traffic products with zero purchases. Improving products flags gains versus their own history. Consistent performers flags repeat sellers with healthy conversion. Exposure opportunities flags strong converters with relatively low or declining views.</p><p>Market-specific benchmarks drive the rankings. Stronger signals rank before monitoring candidates, and a product can appear in multiple categories. Estimated item gaps and gains show what would happen at current views if the historical conversion rate held. Use them to prioritise checks on stock, sizing, price, offers and tracking.</p></article>
-        <article class="panel guide-card"><h3>5 · Find, open and export products</h3><p>Use View all matching products from a category, or open All products for the full selected-period list. Search by product name, Item ID or Brand Ref. Filter by highlight, review signal, signal level or views. Sort the table and select 25, 50 or 100 rows per page. Export filtered CSV includes matching results across all pages.</p><p>Select View to see the product’s conversion trend and weekly views, add-to-carts and purchases. Closing product detail returns you to the same row.</p><p>The catalogue matches GA4 Item ID to Shopify ID within the selected market. Brand Refs appear where matched. View on JD uses the exported product URL or combines the product handle with the storefront shown in Data setup. Products without a usable link remain in the table.</p><p>Export push list (Excel), next to the Key products and All products tabs, downloads a workbook for the weekly pushes doc: a Summary tab with the rules and counts, then one tab per push group (Top online sellers, Converting but under-exposed, New in / limited history, Improving products, Traffic not converting, and, with a stock file, Stock heavy: push to clear and Selling but low stock). Each tab lists up to 25 products with the reason. With a stock file loaded, push groups only include products that are In stock.</p><p>When a stock file is loaded, each product shows Available to Promise (ATP), weeks of cover and a stock tag: In stock, Low cover (under 2 weeks at its recent weekly purchase rate), Out of stock, or No stock record when the style is not in the file. Use the Stock position filter to isolate them. Check stock before pushing a product: an out-of-stock or low-cover product is not worth more exposure, while an In stock exposure opportunity is a stronger candidate.</p></article>
+        <article class="panel guide-card"><h3>5 · Find, open and export products</h3><p>Use View all matching products from a category, or open All products for the full selected-period list. Search by product name, Item ID or Brand Ref. Filter by highlight, review signal, signal level or views. Sort the table and select 25, 50 or 100 rows per page. Export filtered CSV includes matching results across all pages.</p><p>Select View to see the product’s conversion trend and weekly views, add-to-carts and purchases. Closing product detail returns you to the same row.</p><p>The catalogue matches GA4 Item ID to Shopify ID within the selected market. Brand Refs appear where matched. View on JD uses the exported product URL or combines the product handle with the storefront shown in Data setup. Products without a usable link remain in the table.</p><p>Export push list (Excel), next to the Key products and All products tabs, downloads a workbook for the weekly pushes doc: a Summary tab with the rules and counts, then one tab per push group (Top online sellers, Converting but under-exposed, New in / limited history, Improving products, Traffic not converting, and, with a stock file, Stock heavy: push to clear and Selling but low stock). Each tab lists up to 25 products with the reason. With a stock file loaded, push groups only include products that are In stock.</p><p>Export pushes doc tab (Excel) builds one PUSHES sheet in your pushes doc column layout, plus a Summary tab. Groups: New In (your pasted style codes, or styles new to the stock file since last week), Restock (stock at 20 or less last week and 50+ now), LW Top Sellers (online full-price sales by class, from the sales report) and 0 SELLERS (50+ units available and no online sales, added TUE). Load this week’s stock, last week’s stock and the sales report first. Set the thresholds under Pushes doc settings.</p><p>When a stock file is loaded, each product shows Available to Promise (ATP), weeks of cover and a stock tag: In stock, Low cover (under 2 weeks at its recent weekly purchase rate), Out of stock, or No stock record when the style is not in the file. Use the Stock position filter to isolate them. Check stock before pushing a product: an out-of-stock or low-cover product is not worth more exposure, while an In stock exposure opportunity is a stronger candidate.</p></article>
         <article class="panel guide-card"><h3>6 · Save and share</h3><p>Uploads are processed locally and kept in the open browser tab. Reloading or closing it clears the imported reports and catalogues. Product links open only when selected.</p><p>Use Guide → Export guide to download the standalone HTML guide. Open that file and choose Print / Save as PDF if you want a PDF copy.</p></article>
       </div><button class="btn secondary" id="guideBackBtn">Back to dashboard</button>
     </section>
@@ -908,7 +928,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       $('periodEnd').value=data.end;
     }
     function clearResults(){hideProducts();state.weekMaps=new Map();state.weekList=[];state.scoreCache.clear();state.products=[];state.week=null;state.previousWeek=null;populateWeeks(true);for(const id of ['kpiViews','kpiAtcRate','kpiConversion','funnelViews','funnelAtcs','funnelPurchases','funnelAtcRate','funnelCartRate'])$(id).textContent='—';for(const id of ['deltaViews','deltaAtc','deltaConversion']){$(id).textContent='Awaiting upload';const e=$(id+'Baseline');if(e)e.textContent=''}$('comparisonRows').innerHTML='';$('statusGrid').innerHTML='<p class="empty">Upload five periods to review product health.</p>';$('coverageLabel').textContent='Awaiting data';$('baselineLabel').textContent='—';$('scoringRuleLabel').textContent='Upload data';$('methodThresholds').textContent='';updateReviewContext()}
-    function restoreMarket(){const data=marketData();$('periodEnd').value=data.end;$('storeDomain').value=data.domain;$('confirmPeriods').checked=data.confirmed;$('workbookFile').value='';$('catalogueFile').value='';$('stockFile').value='';$('selectedStockName').textContent=data.stockName||'No stock file selected';$('stockStatus').textContent=data.stockSummary||STOCK_HINT;$('workbookStatus').textContent=data.workbook?data.workbook.name+' · map report tabs below':'Or use individual CSV/TSV files below.';$('selectedCatalogueName').textContent=data.catalogueName||'No catalogue selected';$('catalogueStatus').textContent=data.catalogueSummary||'Accepts Veracity Excel or catalogue CSV.';renderUploadSlots();progress('');if(data.result){state.weekMaps=data.result;state.weekList=[1,2,3,4,5];state.scoreCache.clear();state.rows=[];populateWeeks(true);setSource('live','Uploaded · '+state.market);compute();notice(data.warnings||'')}else{clearResults();setSource('','Upload · '+state.market);notice('Upload L7 Days and four preceding periods: L14, L21, L28 and L35.')}}
+    function restoreMarket(){const data=marketData();$('periodEnd').value=data.end;$('storeDomain').value=data.domain;$('confirmPeriods').checked=data.confirmed;$('workbookFile').value='';$('catalogueFile').value='';$('stockFile').value='';$('selectedStockName').textContent=data.stockName||'No stock file selected';$('stockStatus').textContent=data.stockSummary||STOCK_HINT;$('selectedPrevStockName').textContent=data.prevStockName||'No last-week file';$('prevStockStatus').textContent=data.prevStockSummary||PREV_HINT;$('selectedSalesName').textContent=data.salesName||'No sales report selected';$('salesStatus').textContent=data.salesSummary||SALES_HINT;$('prevStockFile').value='';$('salesFile').value='';$('workbookStatus').textContent=data.workbook?data.workbook.name+' · map report tabs below':'Or use individual CSV/TSV files below.';$('selectedCatalogueName').textContent=data.catalogueName||'No catalogue selected';$('catalogueStatus').textContent=data.catalogueSummary||'Accepts Veracity Excel or catalogue CSV.';renderUploadSlots();progress('');if(data.result){state.weekMaps=data.result;state.weekList=[1,2,3,4,5];state.scoreCache.clear();state.rows=[];populateWeeks(true);setSource('live','Uploaded · '+state.market);compute();notice(data.warnings||'')}else{clearResults();setSource('','Upload · '+state.market);notice('Upload L7 Days and four preceding periods: L14, L21, L28 and L35.')}}
     function setDemoDates(){const d=marketData();if(!d.end)d.end=localYesterday();$('periodEnd').value=d.end;renderUploadSlots()}
     function inputAccumulator(){
       let columns=null,rows=0,skipped=0;const products=new Map(),metadata={},links=new Map();
@@ -1195,23 +1215,27 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
     const STOCK_HINT='Reads the Style and Available to Promise columns (G and M in the standard export).';
     const LOW_COVER_WEEKS=2;
     const stockKeyOf=v=>String(v??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-    async function importStock(file){
-      const data=marketData();let cols=null,rows=0,skipped=0;const styles=new Map();
+    async function readStockFile(file){
+      let cols=null,rows=0,skipped=0;const styles=new Map();
       const readRow=row=>{
         if(!cols){
           const h=row.map(norm),style=h.findIndex(v=>['style','stylecode'].includes(v)),atp=h.findIndex(v=>['availabletopromise','atp'].includes(v));
-          if(style>=0&&atp>=0){cols={style,atp,size:h.findIndex(v=>v==='size')};return}
-          if(row.length>=13){cols={style:6,atp:12,size:8};return}
+          if(style>=0&&atp>=0){cols={style,atp,size:h.findIndex(v=>v==='size'),name:h.findIndex(v=>v==='itemname'),brand:h.indexOf('brand'),cat:h.indexOf('categorycode'),grp:h.indexOf('itemgroup')};return}
+          if(row.length>=13){cols={style:6,atp:12,size:8,name:2,brand:5,cat:4,grp:3};return}
           return;
         }
         const key=stockKeyOf(row[cols.style]);if(!key){skipped++;return}
-        const atp=Math.max(0,num(row[cols.atp]));let e=styles.get(key);if(!e){e={atp:0,sizes:0,sizesIn:0,label:String(row[cols.style]).trim()};styles.set(key,e)}
+        const atp=Math.max(0,num(row[cols.atp]));let e=styles.get(key);if(!e){let nm=cols.name>=0?String(row[cols.name]??'').trim():'';const sz=cols.size>=0?String(row[cols.size]??'').trim():'';if(sz&&nm.toUpperCase().startsWith(sz.toUpperCase()+'-'))nm=nm.slice(sz.length+1);e={atp:0,sizes:0,sizesIn:0,label:String(row[cols.style]).trim(),name:nm,brand:cols.brand>=0?String(row[cols.brand]??'').trim():'',cat:cols.cat>=0?String(row[cols.cat]??'').trim().slice(0,2).toUpperCase():'',grp:cols.grp>=0?String(row[cols.grp]??'').trim():''};styles.set(key,e)}
         e.atp+=atp;if(cols.size>=0){e.sizes++;if(atp>0)e.sizesIn++}rows++;
       };
       if(/\.xlsx$/i.test(file.name)){const wb=await openWorkbook(file);for(const sheet of wb.sheets){await wb.readRows(sheet.name,readRow);if(cols)break}}
       else await eachCsvRow(await file.text(),readRow);
       if(!cols)throw new Error('Stock file needs Style and Available to Promise columns.');
       if(!styles.size)throw new Error('No rows with a Style code were found in the stock file.');
+      return {styles,rows,skipped};
+    }
+    async function importStock(file){
+      const data=marketData(),{styles,rows,skipped}=await readStockFile(file);
       let units=0;for(const e of styles.values())units+=e.atp;
       data.stock=styles;data.stockName=file.name;
       data.stockSummary=`${fmt(styles.size)} styles · ${fmt(units)} units available to promise · ${fmt(rows)} rows read${skipped?` · ${fmt(skipped)} without a Style skipped`:''}`;
@@ -1334,7 +1358,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
         {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
         {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${xmlEsc(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
         {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
-        {name:'xl/styles.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE600"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'},
+        {name:'xl/styles.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="&quot;$&quot;#,##0"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE600"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'},
         ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s.rows,s.widths,{header:s.header!==false})}))
       ];
       return zipStore(files);
@@ -1363,6 +1387,134 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       link.href=url;link.download=`Push_List_${state.market}_${dates.end}.xlsx`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
     }
     function installPushExport(){$('pushListBtn').onclick=exportPushList}
+
+    // ---- Pushes doc export: last-week stock, sales report, group rules ----
+    const PREV_HINT='Optional. Lets the pushes doc detect Restocks and styles new to the stock file.';
+    const SALES_HINT='Reads Style Code, Class, Pricing and the market’s online (CC+SH) Complete $ and units.';
+    const DOC_HEADERS=['ADDED','CUSTOMER GROUP','CATEGORY ','CLASS','SUB CLASS','BRAND','STYLE CODE','NAME','FRANCHISE','Message','Comment','JD\nExclusive','Online\nOnly','Shogun PLU','PIM ID','AU PLU','Parent ID','Shopify ID','RRP','SP','7D rolling CR','Online?','AU STOCK','UK \nSTOCK','On \nNZ Pushes?','CONTENT','EMAIL','PUSH NOTE','SOCIAL','MERCH'];
+    const DOC_WIDTHS=[8,14,12,22,26,16,16,36,18,26,16,10,10,10,10,13,12,16,8,8,10,9,10,9,11,12,12,12,12,12];
+    const CLASS_ORDER=['FK','FL','FM','FN','FO','TA','TD','TE','TF','WG'];
+    const CLASS_LABELS={FK:'FK: MENS FOOTWEAR',FL:'FL: WOMENS FOOTWEAR',FM:'FM: JUNIOR FOOTWEAR',FN:'FN: CHILDRENS FOOTWE',FO:'FO: INFANT FOOTWEAR',TA:'TA: MENS TEXTILES',TD:'TD: WOMENS TEXTILES',TE:'TE: JUNIOR TEXTILES',TF:'TF: CHILDRENS TEXTIL',WG:'WG: ACCESSORIES'};
+    const ZERO_SELLER_CAP=25,RESTOCK_CAP=30,NEWIN_CAP=40;
+    async function importPrevStock(file){
+      const data=marketData(),{styles,rows}=await readStockFile(file);let units=0;for(const e of styles.values())units+=e.atp;
+      data.stockPrev=styles;data.prevStockName=file.name;data.prevStockSummary=`${fmt(styles.size)} styles · ${fmt(units)} units · ${fmt(rows)} rows read`;
+      $('selectedPrevStockName').textContent=file.name;$('prevStockStatus').textContent=data.prevStockSummary;
+    }
+    async function importSales(file){
+      const market=state.market,data=marketData();if(market!=='AU'&&market!=='NZ')throw new Error('The sales report is supported for AU and NZ only.');
+      const mk=market.toLowerCase(),want={d:mk+'ccshcompletetyinc',u:mk+'ccshcompleteuty',r:mk+'ccshrequestuty'};
+      let cols=null,rowsRead=0;const styles=new Map(),regionBad=new Set();
+      const readRow=row=>{
+        if(!cols){
+          const h=row.map(norm),i=k=>h.indexOf(k);
+          if(i('stylecodedolfin')>=0&&i('classdolfin')>=0){cols={style:i('stylecodedolfin'),cls:i('classdolfin'),sub:i('subclassdolfin'),brand:i('branddolfin'),fr:i('franchisedolfin'),price:i('pricing'),rrp:i('crrp'),sp:i('spactinc'),parent:i('parentid'),region:i('region'),d:i(want.d),u:i(want.u),r:i(want.r)}}
+          return;
+        }
+        const code=String(row[cols.style]??'').trim();if(!code||code==='-')return;
+        if(cols.region>=0){const rg=String(row[cols.region]??'').trim().toUpperCase();if(rg&&rg!==market)regionBad.add(rg)}
+        const key=stockKeyOf(code),d=Math.max(0,num(row[cols.d])),u=Math.max(0,num(row[cols.u])),r=Math.max(0,num(row[cols.r]));
+        let e=styles.get(key);if(!e){e={code,cls:'',sub:'',brand:'',fr:'',pricing:'',parent:'',rrp:null,sp:null,online:0,units:0,req:0,top:-1};styles.set(key,e)}
+        e.online+=d;e.units+=u;e.req+=r;
+        if(d>e.top){e.top=d;e.cls=String(row[cols.cls]??'').trim();e.sub=cols.sub>=0?String(row[cols.sub]??'').trim():'';e.brand=cols.brand>=0?String(row[cols.brand]??'').trim():'';e.fr=cols.fr>=0?String(row[cols.fr]??'').trim():'';e.pricing=cols.price>=0?String(row[cols.price]??'').trim().toUpperCase():'';e.parent=cols.parent>=0?String(row[cols.parent]??'').trim():'';e.rrp=cols.rrp>=0&&String(row[cols.rrp]??'')!==''?num(row[cols.rrp]):null;e.sp=cols.sp>=0&&String(row[cols.sp]??'')!==''?num(row[cols.sp]):null}
+        rowsRead++;
+      };
+      const wb=await openWorkbook(file);for(const sheet of wb.sheets){await wb.readRows(sheet.name,readRow);if(cols)break}
+      if(!cols)throw new Error('Sales report needs Style Code (DOLFIN) and Class (DOLFIN) columns.');
+      if(cols.d<0)throw new Error(`Sales report has no ${market} (CC+SH) Complete $ column for this market.`);
+      if(regionBad.size)throw new Error(`Sales report region is ${[...regionBad].join(', ')}. Select that market first.`);
+      if(!styles.size)throw new Error('No style rows found in the sales report.');
+      let total=0;for(const e of styles.values())total+=e.online;
+      data.sales=styles;data.salesName=file.name;data.salesSummary=`${fmt(styles.size)} styles · $${fmt(Math.round(total))} online sales (${market} CC+SH complete) · ${fmt(rowsRead)} rows read`;
+      $('selectedSalesName').textContent=file.name;$('salesStatus').textContent=data.salesSummary;
+    }
+    function classInfo(cls){
+      const m=String(cls||'').match(/^([A-Z0-9]{2})\s*:\s*(.*)$/i),code=m?m[1].toUpperCase():'',text=(m?m[2]:String(cls||'')).toUpperCase();
+      const first=text.split(/\s+/)[0]||'';const group={MENS:'Mens',WOMENS:'Womens',JUNIOR:'Junior',CHILDRENS:'Childrens',INFANT:'Infants',INFANTS:'Infants'}[first]||(first?first[0]+first.slice(1).toLowerCase():'');
+      const category=/FOOTW/.test(text)?'Footwear':/TEXTILE/.test(text)?'Clothing':'Accessories';
+      return {code,group,category};
+    }
+    function buildPushesDoc(){
+      const data=marketData(),market=state.market,cur=data.stock,prev=data.stockPrev,sales=data.sales;
+      const high=Math.max(1,Number($('setHighStock').value)||50),adultN=Math.max(1,Number($('setTopAdult').value)||20),kidsN=Math.max(1,Number($('setTopKids').value)||10);
+      const quota={FK:adultN,FL:adultN,TA:adultN,TD:adultN,FM:kidsN,TE:kidsN,FN:kidsN,FO:kidsN,TF:Math.max(1,Math.ceil(kidsN/2))};
+      const prodByKey=new Map();for(const x of state.products){for(const k of [data.brandRefs?.get(x.id),x.id].map(stockKeyOf).filter(Boolean)){const o=prodByKey.get(k);if(!o||x.views>o.views)prodByKey.set(k,x)}}
+      const notes=[],used=new Set(),list=[];
+      const lookup=k=>({st:cur?.get(k)||null,sa:sales?.get(k)||null,pr:prodByKey.get(k)||null});
+      const add=(k,comment,added,extra={})=>{if(used.has(k))return false;used.add(k);list.push({k,comment,added,...extra});return true};
+      const counts={};
+      // New In
+      const newInRaw=($('newInList').value||'').split(/[\n,;]+/).map(v=>v.trim()).filter(Boolean),newInKeys=newInRaw.map(stockKeyOf);
+      let newInSource='';
+      if(newInKeys.length){newInSource='your pasted New In list';for(const k of newInKeys)add(k,'New In','MON')}
+      else if(cur&&prev){newInSource='styles new to the stock file since last week (ATP at or above the high-stock level)';const c=[...cur].filter(([k,e])=>!prev.has(k)&&e.atp>=high).sort((a,b)=>b[1].atp-a[1].atp);counts.newInTotal=c.length;for(const [k] of c.slice(0,NEWIN_CAP))add(k,'New In','MON')}
+      else notes.push('New In: no list pasted and no last-week stock file, so no New In rows were created.');
+      counts.newIn=list.filter(r=>r.comment==='New In').length;
+      // Restock
+      if(cur&&prev){
+        const c=[...cur].filter(([k,e])=>prev.has(k)&&prev.get(k).atp<=20&&e.atp>=50&&e.atp>=3*Math.max(1,prev.get(k).atp)&&!used.has(k));
+        const demand=k=>{const sa=sales?.get(k),pr=prodByKey.get(k);return sa?sa.online:pr?pr.basePurchases||pr.purchases:0};
+        c.sort((a,b)=>demand(b[0])-demand(a[0])||b[1].atp-a[1].atp);counts.restockTotal=c.length;
+        for(const [k] of c.slice(0,RESTOCK_CAP)){const sa=sales?.get(k);add(k,sa?(sa.pricing==='MARKDOWN'?'Restock - MD':'Restock - FP'):'Restock','MON',{prevAtp:prev.get(k).atp})}
+      }else notes.push('Restock: needs both this week’s and last week’s stock files.');
+      counts.restock=list.filter(r=>r.comment.startsWith('Restock')).length;
+      // LW Top Sellers
+      if(sales){
+        const byClass=new Map();
+        for(const [k,e] of sales){if(e.pricing!=='FULL PRICE'||e.online<=0)continue;const code=classInfo(e.cls).code;if(!quota[code])continue;(byClass.get(code)||byClass.set(code,[]).get(code)).push([k,e])}
+        for(const code of CLASS_ORDER){const rows=(byClass.get(code)||[]).sort((a,b)=>b[1].online-a[1].online);let n=0;for(const [k] of rows){if(n>=quota[code])break;if(add(k,'LW Top Sellers','MON'))n++}}
+      }else{
+        const c=state.products.filter(x=>x.purchases>=3&&x.signalKey!=='tracking').sort((a,b)=>b.purchases-a.purchases);
+        for(const x of c){if(list.filter(r=>r.comment==='LW Top Sellers').length>=adultN*4+kidsN*4)break;const k=stockKeyOf(data.brandRefs?.get(x.id)||x.id);if(!used.has(k)){used.add(k);list.push({k,comment:'LW Top Sellers',added:'MON',ga4:x})}}
+        notes.push('LW Top Sellers: no sales report loaded, so these are the top GA4 products by online purchases across all classes, not split by class or limited to full price.');
+      }
+      counts.top=list.filter(r=>r.comment==='LW Top Sellers').length;
+      // 0 SELLERS
+      if(cur){
+        const sold=k=>{if(sales){const e=sales.get(k);return !!e&&(e.online>0||e.units>0||e.req>0)}const pr=prodByKey.get(k);return !!pr&&pr.purchases>0};
+        const c=[...cur].filter(([k,e])=>e.atp>=high&&!used.has(k)&&!sold(k)).sort((a,b)=>b[1].atp-a[1].atp);counts.zeroTotal=c.length;
+        for(const [k] of c.slice(0,ZERO_SELLER_CAP))add(k,'0 SELLERS','TUE');
+        if(!sales)notes.push('0 SELLERS: judged from GA4 purchases only. A style that does not match a GA4 product is treated as zero sold, so check the stock match rate. A sales report makes this reliable.');
+      }else notes.push('0 SELLERS: needs a stock file.');
+      counts.zero=list.filter(r=>r.comment==='0 SELLERS').length;
+      return {list,counts,notes,newInSource,high,quota,lookup,hasSales:!!sales,hasStock:!!cur,hasPrev:!!prev};
+    }
+    function exportPushesDoc(){
+      if(!state.products.length||state.week===null){notice('Build a report first, then export the pushes doc.');return}
+      const data=marketData(),dates=periodDates(5-Number(state.week)),b=buildPushesDoc();
+      if(!b.list.length){notice('No pushes doc rows to export. Load a stock file, last week’s stock and a sales report first.');return}
+      const N=(v,s)=>v===null||v===undefined||!Number.isFinite(v)?'':{v:Number(v),s};
+      const order=['New In','Restock - FP','Restock - MD','Restock','LW Top Sellers','0 SELLERS'],ci=c=>CLASS_ORDER.indexOf(classInfo(c).code);
+      const rows=[DOC_HEADERS];
+      const full=b.list.map(r=>{const {st,sa,pr}=b.lookup(r.k);return {...r,st,sa,pr:pr||r.ga4||null}});
+      full.sort((a,c)=>order.indexOf(a.comment)-order.indexOf(c.comment));
+      for(const r of full){
+        const sa=r.sa,atp=r.st?r.st.atp:null,cls=sa?.cls||CLASS_LABELS[r.st?.cat]||'',ci2=classInfo(cls);
+        let msg='';if(atp!==null){if(atp<=0)msg='Out of stock';else if(atp<20)msg=`Low stock (${fmt(atp)} units)`}
+        if(r.comment.startsWith('Restock')&&r.prevAtp!==undefined)msg=(msg?msg+' · ':'')+`Stock ${fmt(r.prevAtp)} → ${fmt(atp)} vs last week`;
+        const code=sa?.code||r.st?.label||r.k;
+        rows.push([r.added,ci2.group,cls?ci2.category:'',cls,sa?.sub||r.st?.grp||'',sa?.brand||r.st?.brand||'',code,r.st?.name||r.pr?.name||'',sa?.fr||'',msg,r.comment,'','','','','',sa?.parent||'',r.pr&&/^\d+$/.test(r.pr.id)?r.pr.id:'',N(sa?.rrp,8),N(sa?.sp,8),r.pr&&r.pr.views>0?N(r.pr.conversion,2):'','',atp===null?'':N(atp,4),'','','','','','','']);
+      }
+      const sum=[[{v:`Pushes doc · ${state.market} · ${dates.start} to ${dates.end}`,s:7}],[''],[{v:'Group',s:1},{v:'Rows',s:1},{v:'Qualifying',s:1},{v:'How it was chosen',s:1}],
+        ['New In',b.counts.newIn,b.counts.newInTotal??b.counts.newIn,b.newInSource?`From ${b.newInSource}${b.counts.newInTotal>NEWIN_CAP?` (capped at ${NEWIN_CAP})`:''}.`:'Not generated.'],
+        ['Restock',b.counts.restock,b.counts.restockTotal??b.counts.restock,b.hasPrev?`Available to promise 20 or less last week and 50+ now (at least 3x). Ranked by online sales. FP or MD from the sales report. Capped at ${RESTOCK_CAP}.`:'Needs last week’s stock file.'],
+        ['LW Top Sellers',b.counts.top,b.counts.top,b.hasSales?`Online ${state.market} sales ($), full price only, top ${b.quota.FK} per adult class (Mens/Womens Footwear and Textiles), ${b.quota.FM} per kids class, ${b.quota.TF} Childrens Textiles.`:'GA4 online purchases (no sales report loaded).'],
+        ['0 SELLERS',b.counts.zero,b.counts.zeroTotal??b.counts.zero,b.hasStock?`${b.high}+ units available to promise and no online sales last week. Ranked by stock. Capped at ${ZERO_SELLER_CAP}.`:'Needs a stock file.'],
+        [''],[{v:'Notes',s:6}],
+        ['A style appears once, under the first group it qualifies for (New In, Restock, LW Top Sellers, 0 SELLERS).'],
+        ['Columns left blank (Shogun PLU, PIM ID, AU PLU, UK STOCK, JD Exclusive, Online Only, Online?, NZ pushes and the team columns) are for your sheet’s lookups.'],
+        ['Where a style is not in the sales report, Class, Sub class and Brand come from the stock file (category code, item group, brand).'],['Message flags out of stock (0) and low stock (under 20 units) so you can drop those rows.'],...b.notes.map(t=>[t])];
+      const sheets=[{name:'PUSHES',rows,widths:DOC_WIDTHS},{name:'Summary',rows:sum,widths:[34,10,12,120],header:false}];
+      const blob=buildXlsx(sheets),url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;link.download=`Pushes_Doc_${state.market}_${dates.end}.xlsx`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
+    }
+    function installPushesDoc(){
+      const guard=fn=>async e=>{const file=e.target.files[0];if(!file||marketSelect.disabled)return;const input=e.target;input.disabled=true;$('buildReport').disabled=true;marketSelect.disabled=true;try{await fn(file)}catch(err){fn.status.textContent=err.message}finally{input.disabled=false;input.value='';$('buildReport').disabled=false;marketSelect.disabled=false}};
+      importPrevStock.status=$('prevStockStatus');importSales.status=$('salesStatus');
+      $('choosePrevStockBtn').onclick=()=>{if(!marketSelect.disabled)$('prevStockFile').click()};$('prevStockFile').onchange=guard(importPrevStock);
+      $('chooseSalesBtn').onclick=()=>{if(!marketSelect.disabled)$('salesFile').click()};$('salesFile').onchange=guard(importSales);
+      $('pushesDocBtn').onclick=exportPushesDoc;
+    }
     const reviewPercent=n=>Number.isFinite(n)?(n*100).toFixed(2)+'%':'—';
     const reviewPp=n=>n===null||!Number.isFinite(n)?'—':`<span class="${n>0?'up':n<0?'down':'flat'}">${n>=0?'+':''}${(n*100).toFixed(2)}pp</span>`;
 function rankMarketProducts(current,priorPeriods){
@@ -1587,6 +1739,7 @@ function rankMarketProducts(current,priorPeriods){
     installSimpleUpload();
     installStockUpload();
     installPushExport();
+    installPushesDoc();
     updateReviewContext();
     switchReportTab('home');
   })();
