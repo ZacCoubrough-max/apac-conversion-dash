@@ -978,22 +978,23 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
     function restoreMarket(){const data=marketData();$('periodEnd').value=data.end;$('storeDomain').value=data.domain;$('confirmPeriods').checked=data.confirmed;$('workbookFile').value='';$('catalogueFile').value='';$('stockFile').value='';$('selectedStockName').textContent=data.stockName||'No stock file selected';$('stockStatus').textContent=data.stockSummary||STOCK_HINT;$('selectedPrevStockName').textContent=data.prevStockName||'No last-week file';$('prevStockStatus').textContent=data.prevStockSummary||PREV_HINT;$('selectedSalesName').textContent=data.salesName||'No Mladen Special selected';$('salesStatus').textContent=data.salesSummary||SALES_HINT;$('prevStockFile').value='';$('salesFile').value='';$('workbookStatus').textContent=data.workbook?data.workbook.name+' · map report tabs below':'Or use individual CSV/TSV files below.';$('selectedCatalogueName').textContent=data.catalogueName||'No Veracity Report selected';$('catalogueStatus').textContent=data.catalogueSummary||'Accepts the Veracity Report (Excel or CSV).';renderUploadSlots();progress('');if(data.result){state.weekMaps=data.result;state.weekList=[1,2,3,4,5];state.scoreCache.clear();state.rows=[];populateWeeks(true);setSource('live','Uploaded · '+state.market);compute();notice(data.warnings||'')}else{clearResults();setSource('','Upload · '+state.market);notice('Upload L7 Days and four preceding periods: L14, L21, L28 and L35.')}}
     function setDemoDates(){const d=marketData();if(!d.end)d.end=localYesterday();$('periodEnd').value=d.end;renderUploadSlots()}
     function inputAccumulator(){
-      let columns=null,rows=0,skipped=0;const products=new Map(),metadata={},links=new Map();
+      let columns=null,rows=0,skipped=0,brandCol=-1;const products=new Map(),metadata={},links=new Map(),brands=new Map(),brandViews=new Map();
       const accept=raw=>{
         if(!raw.some(v=>String(v??'').trim()))return;
         if(!columns){
-          const map=fieldMap(raw);if(['id','name','views','atcs','purchases'].every(key=>map[key]>=0)){columns=map;return}
+          const map=fieldMap(raw);if(['id','name','views','atcs','purchases'].every(key=>map[key]>=0)){columns=map;brandCol=raw.map(norm).findIndex(v=>v==='itembrand'||v==='brand');return}
           const key=norm(raw[0]);if(key.startsWith('totalresultsfound')||key.startsWith('totalresultsreturned')){const v=raw.slice(1).find(v=>/^\d[\d, ]*(?:\.0+)?$/.test(String(v).trim()));if(v!==undefined)metadata[key.startsWith('totalresultsfound')?'found':'returned']=Number(String(v).replace(/[, ]/g,''))}return;
         }
         if(norm(raw[columns.id])==='itemid'&&norm(raw[columns.name])==='itemname')return;
         const id=canonicalId(raw[columns.id]);if(!id){skipped++;return}
+        if(brandCol>=0){const b=String(raw[brandCol]??'').replace(/&#(\d+);/g,(m,c)=>String.fromCharCode(c)).replace(/&apos;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').trim(),bv=Number(raw[columns.views])||0;if(b&&!/^\(?not set\)?$/i.test(b)&&(!brands.has(id)||bv>brandViews.get(id))){brands.set(id,b);brandViews.set(id,bv)}}
 
         const name=String(raw[columns.name]??'').trim()||'Unnamed product';
         const x=products.get(id)||{id,name,views:0,atcs:0,purchases:0};
         for(const key of ['views','atcs','purchases']){const v=raw[columns[key]];const n=typeof v==='number'?v:Number(String(v??'').replace(/[£$€฿,\s]/g,'').replace(/^(AUD|NZD|SGD|MYR|THB|GBP|USD|RM)/i,''));if(!Number.isFinite(n))throw new Error(`Invalid ${key} value near Item ID ${id}`);if(n<0)throw new Error(`Negative ${key} near Item ID ${id}`);x[key]+=n}
         x.name=name;products.set(id,x);rows++;
       };
-      return {accept,finish(){if(!columns)throw new Error('Product column headers were not found. Include Item ID, Item name, itemsViewed, itemsAddedToCart, itemsPurchased.');if(metadata.found>0&&rows===0)throw new Error('GA4 reports results but the product breakdown is blank. Rerun the report before uploading.');if(metadata.found!==undefined&&metadata.returned!==undefined&&metadata.returned<metadata.found)throw new Error(`Truncated GA4 export: ${fmt(metadata.returned)} returned from ${fmt(metadata.found)} found. Increase the report limit and rerun.`);if(metadata.returned!==undefined&&rows!==metadata.returned)throw new Error(`GA4 says ${fmt(metadata.returned)} rows returned but ${fmt(rows)} valid product rows were found. Check the export.`);if(metadata.found!==undefined&&rows<metadata.found)throw new Error(`Only ${fmt(rows)} rows imported from ${fmt(metadata.found)} GA4 results.`);if(skipped)throw new Error(`${fmt(skipped)} rows have no Item ID. Check the breakdown before importing.`);const verified=metadata.found!==undefined&&metadata.returned!==undefined;return {products,rows,metadata,verified,summary:`${fmt(rows)} rows · ${fmt(products.size)} products · ${verified?'row count verified':'completeness unverified'}`}}};
+      return {accept,finish(){if(!columns)throw new Error('Product column headers were not found. Include Item ID, Item name, itemsViewed, itemsAddedToCart, itemsPurchased.');if(metadata.found>0&&rows===0)throw new Error('GA4 reports results but the product breakdown is blank. Rerun the report before uploading.');if(metadata.found!==undefined&&metadata.returned!==undefined&&metadata.returned<metadata.found)throw new Error(`Truncated GA4 export: ${fmt(metadata.returned)} returned from ${fmt(metadata.found)} found. Increase the report limit and rerun.`);if(metadata.returned!==undefined&&rows!==metadata.returned)throw new Error(`GA4 says ${fmt(metadata.returned)} rows returned but ${fmt(rows)} valid product rows were found. Check the export.`);if(metadata.found!==undefined&&rows<metadata.found)throw new Error(`Only ${fmt(rows)} rows imported from ${fmt(metadata.found)} GA4 results.`);if(skipped)throw new Error(`${fmt(skipped)} rows have no Item ID. Check the breakdown before importing.`);const verified=metadata.found!==undefined&&metadata.returned!==undefined;return {products,rows,metadata,verified,brands,summary:`${fmt(rows)} rows · ${fmt(products.size)} products · ${verified?'row count verified':'completeness unverified'} · ${brandCol>=0?`Item brand on ${fmt(brands.size)} products`:'no Item brand column'}`}}};
     }
     async function eachCsvRow(text,accept){
       text=text.replace(/^\uFEFF/,'');const headerLine=text.slice(0,20000).split(/\r?\n/).find(line=>/item.?id/i.test(line)&&/item.?name/i.test(line))||text.slice(0,20000).split(/\r?\n/)[0];const delimiter=(headerLine.match(/\t/g)||[]).length>(headerLine.match(/,/g)||[]).length?'\t':',';
@@ -1054,8 +1055,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       if(data.slots.some(slot=>!slot.file&&!slot.tab)){progress('Load all five periods before building the report.');return}
       const issues=configurationIssues(data);if(issues.length){progress(issues.join(' '));notice('Report dates need correction before comparing equal seven-day periods. '+issues.join(' '));return}
       const market=state.market;$('buildReport').disabled=true;marketSelect.disabled=true;let current=-1;
-      try{const result=new Map(),warnings=[];for(let i=0;i<5;i++){current=i;const slot=data.slots[i];progress(`Importing ${PERIODS[i]}…`);await pause();if(!slot.parsed)slot.parsed=slot.file?await parseCsvFile(slot.file):await data.workbook.parse(slot.tab);result.set(5-i,slot.parsed.products);if(!slot.parsed.verified)warnings.push(PERIODS[i]);renderUploadSlots()}
-        data.result=result;data.warnings=warnings.length?'Completeness unverified for '+warnings.join(', ')+'. These files lack GA4 result-count metadata; reconcile them with GA4.':'';restoreMarket();progress('Five periods loaded.');switchReportTab('dashboard');
+      try{const result=new Map(),warnings=[],itemBrands=new Map();for(let i=0;i<5;i++){current=i;const slot=data.slots[i];progress(`Importing ${PERIODS[i]}…`);await pause();if(!slot.parsed)slot.parsed=slot.file?await parseCsvFile(slot.file):await data.workbook.parse(slot.tab);result.set(5-i,slot.parsed.products);for(const [bk,bv] of (slot.parsed.brands||[]))if(!itemBrands.has(bk))itemBrands.set(bk,bv);if(!slot.parsed.verified)warnings.push(PERIODS[i]);renderUploadSlots()}
+        data.result=result;data.itemBrands=itemBrands;data.warnings=warnings.length?'Completeness unverified for '+warnings.join(', ')+'. These files lack GA4 result-count metadata; reconcile them with GA4.':'';restoreMarket();progress('Five periods loaded.');switchReportTab('dashboard');
       }catch(error){if(current>=0)data.slots[current].error=error.message;renderUploadSlots();progress('Import stopped: '+error.message);notice('Your previous report has been kept. Fix the indicated file and rebuild.')}finally{$('buildReport').disabled=false;marketSelect.disabled=false}
     }
     async function importCatalogue(file){
@@ -1125,7 +1126,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       if(resultsState.view==='all')renderTable();
     }
     function initUploads(){
-      $('periodEnd').onchange=e=>{const d=marketData();d.end=e.target.value;d.confirmed=false;$('confirmPeriods').checked=false;renderUploadSlots();if(d.result){d.result=null;clearResults();setSource('','Rebuild · '+state.market);notice('Dates changed. Confirm that your source exports match, then rebuild.')}};
+      $('periodEnd').onchange=e=>{const d=marketData();d.end=e.target.value;d.confirmed=false;$('confirmPeriods').checked=false;renderUploadSlots();if(d.result){d.result=null;d.itemBrands=null;clearResults();setSource('','Rebuild · '+state.market);notice('Dates changed. Confirm that your source exports match, then rebuild.')}};
       $('confirmPeriods').onchange=e=>marketData().confirmed=e.target.checked;
       $('storeDomain').onchange=e=>marketData().domain=e.target.value.trim();
       $('workbookFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const data=marketData(),market=state.market;progress('Reading workbook…');$('buildReport').disabled=true;marketSelect.disabled=true;try{const workbook=await openWorkbook(file);data.workbook=workbook;data.configs=await workbook.configurations();data.slots=['l7days','l14days','l21days','l28days','l35days'].map(key=>({tab:workbook.sheets.find(s=>norm(s.name)===key)?.name||''}));data.confirmed=false;$('confirmPeriods').checked=false;$('workbookStatus').textContent=file.name+' · '+workbook.sheets.length+' tabs · L7 / L14 / L21 / L28 / L35';renderUploadSlots();progress(configurationIssues(data).join(' ')||'L7/L14/L21/L28/L35 mapped. Confirm dates and build the report.')}catch(err){progress(err.message)}finally{$('buildReport').disabled=false;marketSelect.disabled=false}};
@@ -1245,10 +1246,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
     function installSimpleUpload(){
       $('chooseCatalogueBtn').onclick=()=>{if(!marketSelect.disabled)$('catalogueFile').click()};
       $('chooseWorkbookBtn').onclick=()=>{if(!marketSelect.disabled)$('workbookFile').click()};
-      $('periodEnd').onchange=e=>{const data=marketData();data.end=e.target.value;data.inferredEnd=null;data.confirmed=!!dateShift(data.end,0);data.result=null;clearResults();setSource('','Upload · '+state.market);renderUploadSlots();progress(data.confirmed?'Reporting dates set. Build your report.':'Enter a valid L7 end date.')};
+      $('periodEnd').onchange=e=>{const data=marketData();data.end=e.target.value;data.inferredEnd=null;data.confirmed=!!dateShift(data.end,0);data.result=null;data.itemBrands=null;clearResults();setSource('','Upload · '+state.market);renderUploadSlots();progress(data.confirmed?'Reporting dates set. Build your report.':'Enter a valid L7 end date.')};
       $('workbookFile').onchange=async e=>{
         const file=e.target.files[0];if(!file)return;const data=marketData();progress('Reading workbook…');$('buildReport').disabled=true;$('chooseWorkbookBtn').disabled=true;marketSelect.disabled=true;
-        data.confirmed=false;data.inferredEnd=null;data.uploadIssue=null;data.result=null;clearResults();setSource('','Upload · '+state.market);
+        data.confirmed=false;data.inferredEnd=null;data.uploadIssue=null;data.result=null;data.itemBrands=null;clearResults();setSource('','Upload · '+state.market);
         try{const workbook=await openWorkbook(file);data.workbook=workbook;data.configs=await workbook.configurations();data.slots=['l7days','l14days','l21days','l28days','l35days'].map(key=>({tab:workbook.sheets.find(s=>norm(s.name)===key)?.name||''}));
           const issues=configurationIssues(data);if(issues.length)throw new Error(issues.join(' '));
           const end=await inferReportEnd(workbook,data.slots);data.inferredEnd=end;if(end){data.end=end;data.confirmed=true}
@@ -1772,9 +1773,10 @@ function rankMarketProducts(current,priorPeriods){
     }
     function hideProducts(){state.status='all';$('tableSearch').value='';$('productSearch').value='';resultsState.page=1;resultsState.categoryReturn=null;setResultsView('key')}
     function searchProducts(value,source){if(source==='top')$('tableSearch').value=value;else $('productSearch').value=value;resultsState.page=1;renderTable()}
-    // Brand for a product: Mladen Special (Brand DOLFIN, AU/NZ) first, then the stock file's Brand column. Matched by Brand Ref, then Item ID.
+    // Brand for a product: GA4 Item brand column first, then Mladen Special (Brand DOLFIN, AU/NZ), then the stock file's Brand column. Matched by Brand Ref, then Item ID.
     function productBrand(x){
-      const d=marketData();if(!d.sales&&!d.stock)return '';
+      const d=marketData(),own=d.itemBrands?.get(x.id);if(own)return own;
+      if(!d.sales&&!d.stock)return '';
       for(const k of [d.brandRefs?.get(x.id),x.id].map(stockKeyOf)){if(!k)continue;const b=d.sales?.get(k)?.brand||d.stock?.get(k)?.brand;if(b)return b}
       return '';
     }
