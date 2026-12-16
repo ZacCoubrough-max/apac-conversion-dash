@@ -455,7 +455,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 .email-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid #2a2a2a;padding:12px 18px}.email-actions #emailStatus{margin-right:auto;font-size:11px;color:#ddd}
 @media(max-width:860px){.email-body{grid-template-columns:1fr;overflow:auto}.email-controls{border-right:0;border-bottom:1px solid #2a2a2a}}
 </style>
-</head>
+<style>.cl-wrap{max-width:980px}.cl-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 16px}.cl-prog{font-size:12px;color:#bbb}.cl-group{margin:22px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--yellow)}.cl-item{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #333;border-radius:8px;background:#181818;margin-bottom:8px}.cl-item input{margin-top:3px;width:16px;height:16px;accent-color:#ffd400}.cl-item b{font-size:13px;color:#fff;font-weight:600}.cl-item p{margin:4px 0 0;font-size:11px;line-height:1.6;color:#aaa}.cl-item.done b{text-decoration:line-through;color:#777}.cl-item.done p{color:#666}.cl-body{flex:1;min-width:0}.cl-tools{display:flex;gap:6px;flex-shrink:0}.cl-add{display:grid;grid-template-columns:200px 1fr;gap:8px;padding:14px;border:1px solid #333;border-radius:8px;background:#141414;margin-bottom:16px}.cl-add input,.cl-add textarea,.cl-edit input,.cl-edit textarea{width:100%;font:inherit;font-size:12px;color:#fff;background:#222;border:1px solid #444;border-radius:6px;padding:8px}.cl-add textarea,.cl-edit textarea{grid-column:1/-1;min-height:54px;resize:vertical}.cl-add .full{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}.cl-edit{display:grid;gap:6px;flex:1}@media(max-width:650px){.cl-add{grid-template-columns:1fr}}</style></head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
@@ -473,6 +473,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       <button id="setupTab" role="tab" aria-selected="false" aria-controls="setupPanel" tabindex="-1">Data setup</button>
       <button id="dashboardTab" role="tab" aria-selected="false" aria-controls="dashboardPanel" tabindex="-1">Dashboard</button>
       <button id="guideTab" role="tab" aria-selected="false" aria-controls="guidePanel" tabindex="-1">Guide · How to use</button>
+      <button id="checklistTab" role="tab" aria-selected="false" aria-controls="checklistPanel" tabindex="-1">Change checklist</button>
     </nav>
     <section id="homePanel" role="tabpanel" aria-labelledby="homeTab"><div class="market-chooser"><div id="marketPills" class="market-pills" role="group" aria-label="Choose a market and open data setup"></div></div><div class="deck-box"><div><strong>Weekly APAC deck</strong><p id="deckStatus"></p></div><button class="btn" id="buildDeckBtn" type="button" disabled>Build APAC deck (.pptx) ↗</button></div></section>
     <div id="dashboardPanel" role="tabpanel" aria-labelledby="dashboardTab" hidden>
@@ -583,6 +584,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       </div>
     </section>
     </section>
+    <section id="checklistPanel" role="tabpanel" aria-labelledby="checklistTab" hidden><div class="cl-wrap"><div class="section-heading"><div><h2>Change checklist</h2><p>Amends from the 16/12/26 review session. Add, edit or delete items. Everything is saved in this browser.</p></div></div><div class="cl-add"><input id="clNewGroup" list="clGroups" placeholder="Group (e.g. Build / fix)"><input id="clNewTitle" placeholder="New want or need"><textarea id="clNewNotes" placeholder="Notes (optional)"></textarea><div class="full"><button class="btn" id="clAddBtn" type="button">Add item</button></div><datalist id="clGroups"></datalist></div><div class="cl-bar"><span class="cl-prog" id="clProg"></span><button class="mini-btn" id="clCsv" type="button">Export CSV ↓</button><button class="mini-btn" id="clUntick" type="button">Clear ticks</button><button class="mini-btn" id="clReset" type="button">Reset to original list</button></div><div id="clList"></div></div></section>
     <section id="guidePanel" role="tabpanel" aria-labelledby="guideTab" hidden><div class="guide-export-bar"><button id="exportGuideBtn" class="btn secondary" type="button">Export guide ↗</button><span>Download a standalone guide · includes Print / Save as PDF</span></div>
       <div class="guide-intro"><span class="guide-eyebrow">WEEKLY PRODUCT REVIEW</span><h2>What this dashboard is, how it is built and how to use it</h2><p>A single-file tool for JD Sports Digital trade and ecommerce teams to review product-level performance across Australia, New Zealand, Malaysia, Singapore and Thailand, and to decide what to push each week.</p></div>
       <div class="guide-grid">
@@ -1198,7 +1200,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       $('rowCount').textContent=`Showing ${fmt(rows.length)} of ${fmt(matches.length)} products · sort a column to change the top 50`;
       $('scoringRuleLabel').textContent='Conversion = items purchased ÷ item views';loadProductLinks(rows.map(x=>x.id));
     }
-    const reportTabs=['home','setup','dashboard','guide'];
+    const reportTabs=['home','setup','dashboard','guide','checklist'];
     function switchReportTab(view,focusTab=false){
       if(view==='dashboard'&&state.week===null)view='home';
       for(const key of reportTabs){const selected=view===key;$(key+'Panel').hidden=!selected;$(key+'Tab').setAttribute('aria-selected',String(selected));$(key+'Tab').tabIndex=selected?0:-1}
@@ -2268,6 +2270,39 @@ function rankMarketProducts(current,priorPeriods){
     installPushExport();
     installPushesDoc();
     updateReviewContext();
+
+
+    // Change checklist (editable)
+    (function(){
+      const DEFAULTS=[["Build / fix", "Full price vs markdown badge and filter", "Show on products and in key lists. Most important in sale periods. Data already in the Veracity report."], ["Build / fix", "Full-price-only option for the push list export", "Requested by Michael. Also check why some products show as marked down in the export when they may not be."], ["Build / fix", "Fix size availability rule", "Jordan 1 (kids) showed 2 sizes, actually 4. Rework how expected sizes are inferred from this week and last week's stock. Test on a specific style with a screenshot."], ["Build / fix", "Low cover flag: category/class-based rules", "Avoid false low-cover flags, e.g. kids footwear."], ["Build / fix", "Brand search", "Search by brand (e.g. Saucony) so all products in the brand show. Field is labelled Brand ref, which is confusing."], ["Build / fix", "Subtotals on search/filter", "Total views, add-to-carts and purchases for the matching products."], ["Build / fix", "WOW display", "Show current number vs each comparison number side by side. The 0.4 pt WOW vs the L14 figure confused the room."], ["Flags and cues", "Stock position variance and size availability shift flags", "Week-on-week cue to point people at the likely cause immediately."], ["Flags and cues", "Price increase / drop flag", "Needs historical Veracity pulls, as price is only live at pull time."], ["Raised, not committed", "Ship-from-store / consolidated stock", "Dashboard is warehouse-only, so stock can be wrong where SFS fulfils (e.g. Birkenstock). Needs an SFS stock report that does not exist yet. Push for it."], ["Raised, not committed", "Zero-view products", "Not captured as they have no GA data. Option: PDPs available vs PDPs viewed."], ["Raised, not committed", "Suppression for confirmed sizing issues", "Raised as a question: could it feed paid suppression?"], ["Raised, not committed", "Channel / paid traffic", "Not added for now (data volume, scope). Define a GA drill-down process instead. Review in about 4 weeks."], ["Other", "SEA stock and Mladen Special build", "Build separately for SEA. Qlik Sense is best for the Mladen Special (gross). The weekly SIR report is net."], ["Zac actions", "Make the amends before the next catch-up", "Catch-up in week 2 or 3 of January."], ["Zac actions", "Share the Claude project and prompts", ""], ["Zac actions", "Run a session on how it was built", "GitHub hosting, prompting. In the new year."], ["Zac actions", "Kick off a couple of conversion reviews", ""], ["Rollout", "Share only with this group plus Debs initially", "Merch and Trade own it and surface insights to other teams."]],KEY='apacConvChecklistV2';let list=[],editing=null;
+      const clone=()=>DEFAULTS.map(d=>({g:d[0],t:d[1],n:d[2],d:false}));
+      try{list=JSON.parse(localStorage.getItem(KEY)||'null')||clone()}catch(e){list=clone()}
+      const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}};
+      const esc2=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      const $c=id=>document.getElementById(id);
+      function draw(){
+        const groups=[...new Set(list.map(x=>x.g))];let html='';
+        groups.forEach(g=>{html+='<div class="cl-group">'+esc2(g)+'</div>';
+          list.forEach((it,i)=>{if(it.g!==g)return;
+            if(editing===i){html+='<div class="cl-item"><div class="cl-edit"><input id="clEg" value="'+esc2(it.g)+'" placeholder="Group"><input id="clEt" value="'+esc2(it.t)+'" placeholder="Item"><textarea id="clEn" placeholder="Notes">'+esc2(it.n)+'</textarea></div><div class="cl-tools"><button class="mini-btn" data-act="save" data-i="'+i+'" type="button">Save</button><button class="mini-btn" data-act="cancel" type="button">Cancel</button></div></div>';return}
+            html+='<div class="cl-item'+(it.d?' done':'')+'"><input type="checkbox" data-act="tick" data-i="'+i+'"'+(it.d?' checked':'')+' aria-label="Done"><div class="cl-body"><b>'+esc2(it.t)+'</b>'+(it.n?'<p>'+esc2(it.n)+'</p>':'')+'</div><div class="cl-tools"><button class="mini-btn" data-act="edit" data-i="'+i+'" type="button">Edit</button><button class="mini-btn" data-act="del" data-i="'+i+'" type="button">Delete</button></div></div>'})});
+        $c('clList').innerHTML=html||'<p class="small-note">No items yet. Add one above.</p>';
+        $c('clGroups').innerHTML=groups.map(g=>'<option value="'+esc2(g)+'">').join('');
+        $c('clProg').textContent=list.filter(x=>x.d).length+' of '+list.length+' done';
+      }
+      $c('clList').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
+        if(a==='tick'){list[i].d=b.checked;save();draw()}
+        else if(a==='edit'){editing=i;draw()}
+        else if(a==='cancel'){editing=null;draw()}
+        else if(a==='save'){const t=$c('clEt').value.trim();if(!t)return;list[i].g=$c('clEg').value.trim()||'Other';list[i].t=t;list[i].n=$c('clEn').value.trim();editing=null;save();draw()}
+        else if(a==='del'){if(confirm('Delete this item?')){list.splice(i,1);editing=null;save();draw()}}});
+      $c('clAddBtn').onclick=()=>{const t=$c('clNewTitle').value.trim();if(!t){$c('clNewTitle').focus();return}list.push({g:$c('clNewGroup').value.trim()||'Other',t:t,n:$c('clNewNotes').value.trim(),d:false});$c('clNewTitle').value='';$c('clNewNotes').value='';save();draw()};
+      $c('clNewTitle').addEventListener('keydown',e=>{if(e.key==='Enter')$c('clAddBtn').click()});
+      $c('clUntick').onclick=()=>{list.forEach(x=>x.d=false);save();draw()};
+      $c('clReset').onclick=()=>{if(confirm('Replace the list with the original items? Your added and edited items will be lost.')){list=clone();editing=null;save();draw()}};
+      $c('clCsv').onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"';const rows=[['Group','Item','Notes','Done']].concat(list.map(x=>[x.g,x.t,x.n,x.d?'Yes':'No']));const b=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='change-checklist.csv';a.click()};
+      draw();
+    })();
     switchReportTab('home');
   })();
   </script>
