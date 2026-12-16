@@ -646,7 +646,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       <div class="modal-head"><div><h2 id="kpiHistoryTitle">Weekly Results</h2><div class="action-product" id="kpiHistorySubtitle"></div></div><button class="modal-close" id="kpiHistoryClose" aria-label="Close">×</button></div>
       <div class="history-wrap">
         <table class="history-table">
-          <thead><tr><th>Week</th><th>Result</th><th>WOW change</th></tr></thead>
+          <thead><tr><th>Week</th><th>Result</th><th>Current vs this week</th></tr></thead>
           <tbody id="kpiHistoryRows"></tbody>
         </table>
       </div>
@@ -842,7 +842,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
     function openKpiHistory(metric){
       const config=KPI_HISTORY[metric];if(!config)return;const weekly=state.weekList.map(week=>{const t=totals(aggregate(week));return {week,value:config.value(t)}}),marketName=MARKETS.find(([code])=>code===state.market)?.[1]||state.market;
       $('kpiHistoryTitle').textContent=config.label+' · Weekly Results';$('kpiHistorySubtitle').textContent=`${marketName} · ${fmt(weekly.length)} available weeks`;
-      $('kpiHistoryRows').innerHTML=weekly.length?weekly.map((x,i)=>({x,previous:i?weekly[i-1].value:null})).reverse().map(({x,previous})=>`<tr class="${Number(x.week)===Number(state.week)?'selected-week':''}"><td>${esc(periodLabel(x.week))}</td><td class="history-value">${config.format(x.value)}</td><td>${historyDelta(x.value,previous,config.type)}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">No weekly results are available.</td></tr>';
+      $('kpiHistoryRows').innerHTML=weekly.length?weekly.slice().reverse().map(x=>{const isCurrent=Number(x.week)===Number(state.week),ref=weekly.find(w=>Number(w.week)===Number(state.week));return `<tr class="${isCurrent?'selected-week':''}"><td>${esc(periodLabel(x.week))}</td><td class="history-value">${config.format(x.value)}</td><td>${isCurrent||!ref?'<span class="flat">—</span>':historyDelta(ref.value,x.value,config.type)}</td></tr>`}).join(''):'<tr><td colspan="3" class="empty">No weekly results are available.</td></tr>';
       $('kpiHistoryModal').classList.add('open');$('kpiHistoryClose').focus();
     }
     function closeKpiHistory(){$('kpiHistoryModal').classList.remove('open')}
