@@ -511,10 +511,11 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
       <div class="panel-head"><div><h2 id="productDetailTitle">Products</h2><small id="productDetailSubtitle">Products ranked for review</small></div><div class="detail-head-actions"><button class="mini-btn" id="closeProductsBtn">Back to overview</button></div></div>
       <p id="productLinkStatus" class="product-link-status" aria-live="polite"></p>
       <div class="table-tools">
-        <input id="tableSearch" type="search" placeholder="Search Item ID, Brand Ref or name">
+        <input id="tableSearch" type="search" placeholder="Search Item ID, Brand Ref, brand or name">
         <select id="statusFilter" aria-label="Product highlight"></select><select id="reviewSignalFilter" aria-label="Review signal"><option value="all">All review signals</option><option value="decline">Below own baseline</option><option value="atc">Review add-to-cart</option><option value="cart">Review cart completion</option><option value="history">Limited history</option><option value="volume">Low current volume</option><option value="tracking">Check tracking</option><option value="improving">Improving conversion</option><option value="strong">Converts strongly</option><option value="monitor">Monitor</option></select><select id="signalLevelFilter" aria-label="Signal strength"><option value="all">All signal levels</option><option>Stronger signal</option><option>Worth monitoring</option><option>Not highlighted</option></select><button id="exportProductsBtn" class="mini-btn" type="button">Export filtered CSV ↗</button>
         <input id="productSearch" type="search" placeholder="Search products" hidden><select id="stockFilter" aria-label="Stock position"><option value="all">All stock positions</option><option value="ok">In stock (healthy cover)</option><option value="low">Low cover (&lt; 2 weeks)</option><option value="oos">Out of stock</option><option value="none">No stock record</option></select><select id="volumeFilter"><option value="all">All view volumes</option><option value="100">100+ views</option><option value="250">250+ views</option><option value="500">500+ views</option></select>
       </div>
+      <div id="searchSummary" class="search-summary" aria-live="polite"></div>
       <div class="table-scroll">
         <table class="product-table">
           <thead><tr><th data-sort="name">Product</th><th data-sort="views">Views</th><th data-sort="conversion">Conversion</th><th data-sort="baseConversion">L4W conversion</th><th data-sort="ownDelta">Vs L4W (pp)</th><th data-sort="conversionPp">WOW (pp)</th><th data-sort="purchases">Purchased</th><th data-sort="ownGap">Est. item gap</th><th data-sort="stockAtp">Stock (ATP)</th><th>Review signal</th><th>Details</th></tr></thead>
@@ -1762,9 +1763,16 @@ function rankMarketProducts(current,priorPeriods){
     }
     function hideProducts(){state.status='all';$('tableSearch').value='';$('productSearch').value='';resultsState.page=1;resultsState.categoryReturn=null;setResultsView('key')}
     function searchProducts(value,source){if(source==='top')$('tableSearch').value=value;else $('productSearch').value=value;resultsState.page=1;renderTable()}
+    // Brand for a product: Mladen Special (Brand DOLFIN, AU/NZ) first, then the stock file's Brand column. Matched by Brand Ref, then Item ID.
+    function productBrand(x){
+      const d=marketData();if(!d.sales&&!d.stock)return '';
+      for(const k of [d.brandRefs?.get(x.id),x.id].map(stockKeyOf)){if(!k)continue;const b=d.sales?.get(k)?.brand||d.stock?.get(k)?.brand;if(b)return b}
+      return '';
+    }
+    function brandMatches(x,q,qn){const b=productBrand(x);if(!b)return false;return b.toLowerCase().includes(q)||(qn&&stockKeyOf(b).includes(qn))}
     function filteredProducts(){
-      const refs=marketData().brandRefs,q=$('tableSearch').value.trim().toLowerCase(),min=$('volumeFilter').value==='all'?0:Number($('volumeFilter').value),group=$('statusFilter').value,signal=$('reviewSignalFilter').value,level=$('signalLevelFilter').value||'all',stock=$('stockFilter').value;
-      const matches=state.products.filter(x=>(!HIGHLIGHT_GROUPS[group]||x.groups.includes(group))&&(stock==='all'||x.stockStatus===stock)&&x.views>=min&&(!q||x.id.toLowerCase().includes(q)||x.name.toLowerCase().includes(q)||refs.get(x.id)?.toLowerCase().includes(q))&&(!signal||signal==='all'||x.signalKey===signal)&&(!level||level==='all'||confidenceFor(x,group)===level));
+      const refs=marketData().brandRefs,q=$('tableSearch').value.trim().toLowerCase(),qn=stockKeyOf(q),min=$('volumeFilter').value==='all'?0:Number($('volumeFilter').value),group=$('statusFilter').value,signal=$('reviewSignalFilter').value,level=$('signalLevelFilter').value||'all',stock=$('stockFilter').value;
+      const matches=state.products.filter(x=>(!HIGHLIGHT_GROUPS[group]||x.groups.includes(group))&&(stock==='all'||x.stockStatus===stock)&&x.views>=min&&(!q||x.id.toLowerCase().includes(q)||x.name.toLowerCase().includes(q)||refs.get(x.id)?.toLowerCase().includes(q)||brandMatches(x,q,qn))&&(!signal||signal==='all'||x.signalKey===signal)&&(!level||level==='all'||confidenceFor(x,group)===level));
       matches.sort((a,b)=>{if(HIGHLIGHT_GROUPS[group]&&resultsState.tierFirst)return compareRanking(a,b,group);let av=a[state.sortKey],bv=b[state.sortKey];if(av==null)return bv==null?0:1;if(bv==null)return -1;if(typeof av==='string')return av.localeCompare(String(bv))*state.sortDir;return (av-bv)*state.sortDir||a.id.localeCompare(b.id)});return matches;
     }
     function renderTable(){
@@ -1773,8 +1781,23 @@ function rankMarketProducts(current,priorPeriods){
       document.querySelectorAll('[data-sort="baseConversion"]').forEach(th=>th.textContent=`L${n}W conversion`);document.querySelectorAll('[data-sort="ownDelta"]').forEach(th=>th.textContent=`Vs L${n}W (pp)`);
       $('productRows').innerHTML=rows.length?rows.map(x=>`<tr><td><button type="button" class="product-inspect" data-inspect="${esc(x.id)}">${esc(x.name)}</button><small class="product-id">${esc(x.id)}</small><span class="product-link-slot" data-link-id="${esc(x.id)}"></span></td><td>${fmt(x.views)}</td><td>${x.views>0?reviewPercent(x.conversion):'—'}</td><td>${x.baseConversion===null?'—':reviewPercent(x.baseConversion)}${!x.historyReady?'<small class="product-id">Limited history</small>':''}</td><td>${reviewPp(x.ownDelta)}</td><td>${reviewPp(x.conversionPp)}</td><td>${fmt(x.purchases)}</td><td>${x.ownGap===null?'—':x.ownGap.toFixed(1)}</td><td>${stockCell(x)}</td><td><span class="signal ${x.signalClass}">${esc(x.signal)}</span><small class="product-id">${esc(confidenceFor(x,$('statusFilter').value))}</small></td><td><button class="mini-btn" data-inspect="${esc(x.id)}">View →</button></td></tr>`).join(''):'<tr><td colspan="11" class="empty">No products match your filters.</td></tr>';
       $('rowCount').textContent=matches.length?`${fmt(start+1)}–${fmt(start+rows.length)} of ${fmt(matches.length)} products`:'0 products';$('pageLabel').textContent=`Page ${resultsState.page} of ${pages}`;$('prevPageBtn').disabled=resultsState.page<=1;$('nextPageBtn').disabled=resultsState.page>=pages;$('exportProductsBtn').disabled=!matches.length;
-      $('scoringRuleLabel').textContent='Conversion = purchased items ÷ item views';loadProductLinks(rows.map(x=>x.id));
+      $('scoringRuleLabel').textContent='Conversion = purchased items ÷ item views';renderSearchSummary(matches);loadProductLinks(rows.map(x=>x.id));
     }
+    // Summary of every product matching the current search and filters (all pages). Averages = total ÷ number of products; rates are weighted (total ÷ total), not averages of row rates.
+    function renderSearchSummary(matches){
+      const el=$('searchSummary');if(!el)return;
+      const n=matches.length;if(!n){el.innerHTML='';return}
+      let v=0,a=0,p=0,bv=0,bp=0;for(const x of matches){v+=x.views||0;a+=x.atcs||0;p+=x.purchases||0;if(x.baseViews>0&&x.baseConversion!==null){bv+=x.baseViews;bp+=x.baseConversion*x.baseViews}}
+      const atc=v>0?a/v:null,conv=v>0?p/v:null,base=bv>0?bp/bv:null,pp=conv!==null&&base!==null?(conv-base)*100:null,wk=priorWeeks(state.week,4).length;
+      const q=$('tableSearch').value.trim(),avg=t=>(t/n).toLocaleString('en-AU',{maximumFractionDigits:1}),pc2=r=>r===null?'—':(r*100).toFixed(2)+'%';
+      const cell=(l,val,sub,cls='')=>`<div class="ss-cell"><div class="ss-label">${l}</div><div class="ss-val">${val}</div><div class="ss-sub ${cls}">${sub}</div></div>`;
+      el.innerHTML=`<div class="ss-title">Summary of <b>${fmt(n)}</b> product${n===1?'':'s'}${q?` matching “${esc(q)}”`:' (current filters)'}</div><div class="ss-grid">`+
+        cell('Item views',fmt(v),`avg ${avg(v)} per product`)+cell('Added to cart',fmt(a),`avg ${avg(a)} per product`)+cell('Purchased',fmt(p),`avg ${avg(p)} per product`)+
+        cell('ATC rate',pc2(atc),'total ATC ÷ total views')+cell('Conversion',pc2(conv),'total purchased ÷ total views')+
+        cell(`L${wk}W conversion`,pc2(base),pp===null?'':`${pp>=0?'+':''}${pp.toFixed(2)}pp vs L${wk}W`,pp===null?'':pp>=0?'up':'down')+
+        `</div><div class="ss-note">Covers all ${fmt(n)} matching products across every page. Averages are the total divided by the number of matching products, including products with zero views. Rates are weighted (total ÷ total), so high-traffic products count for more than a simple average of each product’s rate.</div>`;
+    }
+
     function productsCsv(){
       const n=priorWeeks(state.week,4).length,dates=periodDates(5-Number(state.week)),safe=value=>{const raw=String(value??'');return /^[=+@\-\t\r]/.test(raw)?"'"+raw:raw};
       const headers=['Market','Period start','Period end','Item ID','Item name','Views','Added to cart','Purchased','Conversion (%)',`Prior ${n}W conversion (%)`,'Change vs prior (pp)','WOW (pp)','Estimated item gap','Stock style code','Available to promise','Weeks of cover','Stock status','Prior periods with views','Review signal','Signal level','Highlights'];
@@ -1937,7 +1960,16 @@ function rankMarketProducts(current,priorPeriods){
       return {inner,subject:`${name} · Product conversion wrap · w/e ${eDmy(per.end)}`,end:per.end};
     }
     function eFontCss(){try{return [...document.styleSheets].flatMap(s=>[...s.cssRules]).filter(r=>r.type===5&&/Geist Mono/.test(r.style.getPropertyValue('font-family'))).map(r=>r.cssText).join('')}catch{return ''}}
-    function emailDocument(inner,title){return `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="X-UA-Compatible" content="IE=edge"><title>${esc(title)}</title><style>${eFontCss()}body,td,th,div,p,span,a{font-family:${eFont}}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid;page-break-inside:avoid}@page{size:A4;margin:8mm}@media print{body{background:#ffffff!important}}</style></head><body style="margin:0;padding:0;background-color:#f1f1ee">${inner}</body></html>`}
+    function emailDocument(inner,title){return `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="X-UA-Compatible" content="IE=edge"><title>${esc(title)}</title><style>${eFontCss()}body,td,th,div,p,span,a{font-family:${eFont}}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid;page-break-inside:avoid}@page{size:A4;margin:8mm}@media print{body{background:#ffffff!important}}</style><style>
+.search-summary{margin:0 0 14px;border:1px solid var(--border,#2a2a2a);border-radius:6px;background:var(--surface,#111);padding:12px 14px}
+.search-summary .ss-title{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#aaa;margin-bottom:10px}.search-summary .ss-title b{color:#fff000;font-weight:700}
+.search-summary .ss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.search-summary .ss-cell{border-left:2px solid #fff000;padding-left:10px}.search-summary .ss-label{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#888}
+.search-summary .ss-val{font-size:18px;font-weight:700;color:#fff;margin-top:2px}.search-summary .ss-sub{font-size:10px;color:#aaa;margin-top:2px}
+.search-summary .ss-sub.up{color:#69ffb4}.search-summary .ss-sub.down{color:#ff7272}
+.search-summary .ss-note{margin-top:10px;font-size:10px;color:#777;line-height:1.5}
+</style>
+</head><body style="margin:0;padding:0;background-color:#f1f1ee">${inner}</body></html>`}
     function emailFile(name,type,content){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),0)}
     function b64Utf8(str){const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin)}
     function emailEml(html,subject,to){
